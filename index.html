@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratório de Mendel — E.M. Monsenhor Antônio Tabosa Braga</title>
+<style>
+/* Fontes do sistema como fallback offline — carrega Google Fonts se disponível */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root{
+  --bg:#f0faf2;--bg2:#e2f5e6;
+  --panel:#fff;--panel2:#f7fcf8;--panel3:#edf8ef;
+  --green:#1db954;--green2:#17a347;--green3:#e8f9ed;--green-glow:rgba(29,185,84,0.22);
+  --gold:#f5a623;--gold2:#e8931a;--gold-dim:#fff8ed;
+  --purple:#7c5cbf;--purple-dim:#f0ecfa;
+  --red:#e8393a;--red-dim:#fff0f0;
+  --blue:#2d7dd2;--blue-dim:#edf4ff;
+  --border:#c8ecd0;--border2:#dff0e3;
+  --text:#1a3320;--text-dim:#4a7a57;--text-muted:#8ab898;
+  --radius:18px;--radius-sm:12px;--radius-xs:8px;
+  --shadow:0 4px 24px rgba(29,185,84,0.10);--shadow-lg:0 8px 40px rgba(29,185,84,0.15);
+  /* Fontes com fallback para sistema — funciona offline */
+  --font-display:'Fredoka','Nunito','Trebuchet MS','Segoe UI',Tahoma,sans-serif;
+  --font-body:'Nunito','Segoe UI','Trebuchet MS',Tahoma,Arial,sans-serif;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 10% 90%,rgba(29,185,84,0.08) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 50% at 90% 10%,rgba(124,92,191,0.06) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 50%,rgba(245,166,35,0.04) 0%,transparent 60%);}
+.deco-dot{position:fixed;border-radius:50%;pointer-events:none;z-index:0;opacity:0.35;}
+.screen{display:none;position:relative;z-index:2;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#screen-punnett.active,#screen-crossing.active,#screen-quiz.active,
+#screen-review.active,#screen-glossary.active,#screen-ranking.active,#screen-result.active
+{justify-content:flex-start;padding-top:72px;overflow-y:auto;}
+#screen-intro.active,#screen-phase.active{overflow-y:auto;padding:1rem;}
+
+/* ── HUD ── */
+#hud{position:fixed;top:0;left:0;right:0;z-index:200;display:none;
+  background:rgba(255,255,255,0.96);backdrop-filter:blur(12px);
+  border-bottom:2px solid var(--border);padding:0 1rem;height:58px;
+  align-items:center;justify-content:space-between;gap:0.6rem;
+  box-shadow:0 2px 16px rgba(29,185,84,0.08);}
+.hud-logo{font-family:var(--font-display);font-size:1rem;color:var(--green);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:0.3rem;}
+.hud-center{flex:1;display:flex;align-items:center;gap:0.6rem;max-width:300px;margin:0 auto;}
+.hud-bar-wrap{flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;}
+.hud-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--gold));transition:width 0.6s cubic-bezier(.4,0,.2,1);}
+.hud-prog-text{font-size:0.72rem;color:var(--text-muted);font-weight:700;white-space:nowrap;}
+.hud-right{display:flex;align-items:center;gap:0.5rem;}
+.hud-score{font-weight:900;color:var(--gold2);font-size:0.95rem;font-family:var(--font-display);white-space:nowrap;}
+.hud-xp{background:var(--purple-dim);border-radius:20px;padding:0.18rem 0.5rem;font-size:0.7rem;font-weight:800;color:var(--purple);}
+/* Streak */
+.hud-streak{font-size:0.78rem;font-weight:900;color:var(--gold2);background:var(--gold-dim);
+  border-radius:20px;padding:0.18rem 0.5rem;display:none;align-items:center;gap:0.15rem;white-space:nowrap;}
+.hud-streak.show{display:flex;}
+/* Timer */
+.timer-wrap{position:relative;width:36px;height:36px;flex-shrink:0;}
+.timer-svg{transform:rotate(-90deg);}
+.t-bg{fill:none;stroke:var(--bg2);stroke-width:3.5;}
+.t-arc{fill:none;stroke:var(--green);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:100.53;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear,stroke 0.3s;}
+.timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:900;color:var(--text);}
+/* Ícones HUD */
+.hud-icon-btn{background:none;border:none;cursor:pointer;font-size:1.1rem;padding:0.2rem;border-radius:var(--radius-xs);transition:all 0.15s;}
+.hud-icon-btn:hover{background:var(--bg2);}
+
+/* ── INTRO / MENU ── */
+#screen-intro{padding:1.5rem;text-align:center;}
+.intro-wrap{max-width:580px;width:100%;animation:popIn 0.6s cubic-bezier(.4,0,.2,1) both;margin:auto;}
+@keyframes popIn{from{opacity:0;transform:scale(0.92) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+
+/* Avatar picker */
+.avatar-pick{display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;}
+.av-opt{font-size:2rem;cursor:pointer;border-radius:50%;width:52px;height:52px;display:flex;align-items:center;
+  justify-content:center;border:2.5px solid var(--border);background:var(--panel2);transition:all 0.15s;}
+.av-opt:hover{border-color:var(--green);transform:scale(1.1);}
+.av-opt.chosen{border-color:var(--green);background:var(--green3);box-shadow:0 0 0 3px rgba(29,185,84,0.2);}
+
+.mendel-char{width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#d4f5df,#a8eabc);
+  border:3px solid var(--green);margin:0 auto 0.8rem;display:flex;align-items:center;justify-content:center;
+  font-size:3.2rem;box-shadow:var(--shadow-lg);animation:charFloat 3s ease-in-out infinite alternate;position:relative;}
+.mendel-char::after{content:'';position:absolute;inset:-7px;border-radius:50%;
+  border:2px dashed rgba(29,185,84,0.25);animation:spin 12s linear infinite;}
+@keyframes charFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1.gtitle{font-family:var(--font-display);font-size:clamp(1.8rem,6vw,3rem);font-weight:700;
+  color:var(--green);letter-spacing:0.02em;line-height:1.1;margin-bottom:0.2rem;}
+.gsubtitle{font-size:0.8rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.2rem;font-weight:700;}
+.filter-section{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius);
+  padding:1rem 1.2rem;margin-bottom:1rem;text-align:left;box-shadow:var(--shadow);}
+.filter-title{font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;
+  color:var(--text-muted);margin-bottom:0.6rem;display:flex;align-items:center;gap:0.4rem;}
+.filter-chips{display:flex;gap:0.4rem;flex-wrap:wrap;}
+.fchip{background:var(--panel2);border:2px solid var(--border);border-radius:20px;
+  padding:0.3rem 0.75rem;font-size:0.78rem;font-weight:700;color:var(--text-dim);
+  cursor:pointer;transition:all 0.14s;user-select:none;}
+.fchip:hover{border-color:var(--green);color:var(--green);}
+.fchip.active{background:var(--green3);border-color:var(--green);color:var(--green2);}
+.fchip.active-gold{background:var(--gold-dim);border-color:var(--gold);color:var(--gold2);}
+.fchip.active-purple{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:1rem;}
+.mode-card{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius);
+  padding:0.85rem 1rem;cursor:pointer;transition:all 0.16s;text-align:left;
+  box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.mode-card:hover{border-color:var(--green);transform:translateY(-2px);box-shadow:var(--shadow-lg);}
+.mode-card.selected{border-color:var(--green);background:var(--green3);box-shadow:0 0 0 3px rgba(29,185,84,0.18),var(--shadow);}
+.mode-icon{font-size:1.6rem;margin-bottom:0.3rem;display:block;}
+.mode-name{font-size:0.88rem;font-weight:800;color:var(--text);display:block;margin-bottom:0.08rem;}
+.mode-desc{font-size:0.7rem;color:var(--text-muted);font-weight:600;line-height:1.3;}
+.mode-count{position:absolute;top:0.5rem;right:0.6rem;font-size:0.66rem;font-weight:800;
+  background:var(--border2);color:var(--text-muted);border-radius:20px;padding:0.12rem 0.45rem;}
+.config-row{display:flex;align-items:center;gap:0.7rem;flex-wrap:wrap;justify-content:center;margin-bottom:0.3rem;}
+.config-item{display:flex;align-items:center;gap:0.45rem;background:var(--panel);
+  border:2px solid var(--border);border-radius:20px;padding:0.35rem 0.8rem;}
+.config-label{font-size:0.75rem;color:var(--text-dim);font-weight:700;}
+select.config-select{background:transparent;border:none;font-family:var(--font-body);
+  font-size:0.8rem;font-weight:800;color:var(--text);cursor:pointer;outline:none;padding:0 0.2rem;}
+.btn-play{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;
+  font-family:var(--font-display);font-weight:600;font-size:1.15rem;padding:0.95rem 3rem;
+  border:none;border-radius:50px;cursor:pointer;box-shadow:0 6px 24px var(--green-glow);
+  transition:all 0.2s;letter-spacing:0.03em;display:flex;align-items:center;gap:0.5rem;margin:1rem auto 0;}
+.btn-play:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 32px var(--green-glow);}
+.btn-play:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.btn-glossary-link{background:transparent;border:2px solid var(--border);color:var(--text-dim);
+  font-family:var(--font-body);font-weight:700;font-size:0.82rem;padding:0.5rem 1.2rem;
+  border-radius:50px;cursor:pointer;transition:all 0.15s;margin:0.5rem auto 0;display:block;width:fit-content;}
+.btn-glossary-link:hover{border-color:var(--green);color:var(--green2);}
+
+/* ── PHASE ── */
+#screen-phase{text-align:center;padding:2rem;}
+.phase-card{max-width:460px;background:var(--panel);border:2px solid var(--border);
+  border-radius:var(--radius);padding:1.8rem;box-shadow:var(--shadow-lg);animation:popIn 0.4s both;margin:auto;}
+.ph-icon{font-size:4rem;display:block;margin-bottom:0.7rem;animation:bounce 1s ease infinite alternate;}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+.ph-badge{display:inline-block;font-size:0.68rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;
+  background:var(--green3);color:var(--green2);border:1.5px solid var(--border);border-radius:var(--radius-xs);
+  padding:0.2rem 0.55rem;margin-bottom:0.7rem;}
+.ph-title{font-family:var(--font-display);font-size:1.65rem;color:var(--text);font-weight:600;margin-bottom:0.5rem;}
+.ph-desc{font-size:0.88rem;color:var(--text-dim);line-height:1.65;margin-bottom:1.3rem;}
+.btn-continue{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;
+  font-family:var(--font-display);font-weight:600;font-size:1rem;padding:0.75rem 2.2rem;
+  border:none;border-radius:50px;cursor:pointer;box-shadow:0 4px 18px var(--green-glow);transition:all 0.2s;}
+.btn-continue:hover{transform:translateY(-2px);box-shadow:0 8px 26px var(--green-glow);}
+
+/* ── QUIZ ── */
+#screen-quiz{padding:70px 1rem 2rem;}
+.quiz-inner{width:100%;max-width:640px;margin:0 auto;padding-top:1rem;}
+@keyframes cardSlide{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+.question-card{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow-lg);animation:cardSlide 0.38s cubic-bezier(.4,0,.2,1) both;margin-bottom:0.8rem;}
+.card-top{padding:0.9rem 1.3rem 0;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;}
+.q-tag{font-size:0.65rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;
+  background:var(--green3);color:var(--green2);border:1.5px solid var(--border);border-radius:var(--radius-xs);padding:0.16rem 0.45rem;}
+.q-tag.gold{background:var(--gold-dim);color:var(--gold2);border-color:rgba(245,166,35,0.3);}
+.q-tag.purple{background:var(--purple-dim);color:var(--purple);border-color:rgba(124,92,191,0.25);}
+.diff-stars{font-size:0.73rem;letter-spacing:-0.05em;}
+.card-body{padding:0.9rem 1.3rem 1.3rem;}
+.mendel-bubble{display:flex;gap:0.5rem;align-items:flex-start;background:linear-gradient(135deg,#f0ecfa,#e8f9ed);
+  border:1.5px solid #d4c8f0;border-radius:var(--radius-sm);padding:0.6rem 0.8rem;margin-bottom:0.8rem;
+  font-size:0.78rem;color:var(--purple);line-height:1.5;font-weight:600;}
+.bubble-av{font-size:0.95rem;flex-shrink:0;}
+.q-text{font-size:0.98rem;font-weight:800;line-height:1.5;color:var(--text);margin-bottom:0.5rem;}
+.q-context{font-size:0.81rem;color:var(--text-dim);background:var(--blue-dim);border-left:3px solid var(--blue);
+  border-radius:0 var(--radius-xs) var(--radius-xs) 0;padding:0.55rem 0.85rem;margin-bottom:0.85rem;line-height:1.5;font-weight:600;}
+.options-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;}
+.opt-btn{background:var(--panel2);border:2px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:0.86rem;font-weight:700;
+  padding:0.75rem 0.95rem;border-radius:var(--radius-sm);cursor:pointer;
+  text-align:left;line-height:1.4;transition:all 0.13s;position:relative;}
+.opt-btn:hover:not(:disabled){border-color:var(--green);background:var(--green3);transform:translateY(-1px);}
+.opt-btn.correct{border-color:var(--green);background:var(--green3);animation:correctPop 0.32s;}
+.opt-btn.wrong{border-color:var(--red);background:var(--red-dim);animation:wrongShake 0.32s;}
+.opt-btn.reveal{border-color:var(--green);background:var(--green3);}
+@keyframes correctPop{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes wrongShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.feedback-card{display:none;background:var(--panel);border:2px solid var(--border);
+  border-radius:var(--radius-sm);padding:0.85rem 1.1rem;margin-bottom:0.7rem;}
+.feedback-card.show{display:block;animation:cardSlide 0.22s both;}
+.feedback-card.ok{border-color:var(--green);background:var(--green3);}
+.feedback-card.err{border-color:var(--red);background:var(--red-dim);}
+.fb-row{display:flex;align-items:flex-start;gap:0.55rem;}
+.fb-icon{font-size:1.15rem;flex-shrink:0;margin-top:0.05rem;}
+.fb-label{font-weight:900;font-size:0.86rem;margin-bottom:0.18rem;}
+.fb-text{font-size:0.81rem;line-height:1.5;color:var(--text-dim);font-weight:600;}
+.btn-next{display:none;width:100%;background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;
+  font-family:var(--font-display);font-weight:600;font-size:1rem;padding:0.85rem;border:none;
+  border-radius:var(--radius-sm);cursor:pointer;transition:all 0.16s;letter-spacing:0.02em;}
+.btn-next.show{display:block;animation:cardSlide 0.22s 0.18s both;}
+.btn-next:hover{filter:brightness(1.08);transform:translateY(-2px);}
+/* Streak popup */
+.streak-popup{position:fixed;top:70px;left:50%;transform:translateX(-50%) scale(0);
+  background:var(--gold2);color:#fff;border-radius:50px;padding:0.4rem 1.2rem;
+  font-family:var(--font-display);font-size:1rem;font-weight:600;z-index:300;
+  transition:all 0.28s cubic-bezier(.4,0,.2,1);pointer-events:none;white-space:nowrap;}
+.streak-popup.show{transform:translateX(-50%) scale(1);}
+
+/* ── PUNNETT ── */
+#screen-punnett{padding:70px 1rem 2rem;}
+.punnett-inner{width:100%;max-width:600px;margin:0 auto;padding-top:1rem;}
+.punnett-card{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow-lg);animation:cardSlide 0.38s both;margin-bottom:0.8rem;}
+.punnett-top{background:linear-gradient(135deg,var(--gold-dim),#fff8f0);
+  border-bottom:2px solid rgba(245,166,35,0.2);padding:0.8rem 1.3rem;
+  display:flex;align-items:center;gap:0.7rem;}
+.punnett-tag{font-size:0.66rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;
+  background:var(--gold-dim);color:var(--gold2);border:1.5px solid rgba(245,166,35,0.3);border-radius:var(--radius-xs);padding:0.16rem 0.45rem;}
+.punnett-body{padding:1.1rem 1.3rem;}
+.punnett-title{font-family:var(--font-display);font-size:1.05rem;color:var(--text);font-weight:600;margin-bottom:0.2rem;}
+.punnett-desc{font-size:0.81rem;color:var(--text-dim);margin-bottom:0.9rem;line-height:1.5;font-weight:600;}
+.parents-row{display:flex;align-items:center;justify-content:center;gap:0.8rem;margin-bottom:1.1rem;flex-wrap:wrap;}
+.parent-pill{background:var(--green3);border:2px solid var(--border);border-radius:var(--radius-sm);padding:0.55rem 1rem;text-align:center;}
+.parent-role{font-size:0.64rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.12rem;font-weight:800;}
+.parent-alleles{font-size:1.6rem;font-weight:900;color:var(--green);font-family:var(--font-display);letter-spacing:0.15em;}
+.cross-x{font-size:1.4rem;color:var(--text-muted);font-weight:300;}
+.pt-wrap{display:flex;justify-content:center;margin-bottom:1.1rem;}
+.pt{border-collapse:separate;border-spacing:4px;}
+.pt th{width:66px;height:40px;text-align:center;background:var(--panel2);border:2px solid var(--border);
+  border-radius:var(--radius-xs);font-size:0.98rem;font-weight:900;color:var(--green);font-family:var(--font-display);}
+.pt th.et{background:transparent;border:none;}
+.pc-btn{width:66px;height:66px;display:flex;align-items:center;justify-content:center;
+  background:var(--panel2);border:2.5px solid var(--border);border-radius:var(--radius-sm);
+  font-size:0.95rem;font-weight:900;font-family:var(--font-display);color:var(--text-muted);
+  cursor:pointer;transition:all 0.13s;}
+.pc-btn:hover:not(:disabled){border-color:var(--green);background:var(--green3);transform:scale(1.07);}
+.pc-btn.filled{color:var(--text);}
+.pc-btn.correct-cell{border-color:var(--green);background:var(--green3);color:var(--green2);animation:correctPop 0.4s;}
+.pc-btn.wrong-cell{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+.pc-btn:disabled:hover{transform:none;}
+.palette-label{font-size:0.72rem;color:var(--text-muted);font-weight:800;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.08em;}
+.palette{display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.9rem;}
+.achip{background:var(--panel2);border:2px solid var(--border);color:var(--text);
+  font-size:0.9rem;font-weight:900;padding:0.4rem 0.85rem;border-radius:var(--radius-xs);cursor:pointer;
+  transition:all 0.12s;font-family:var(--font-display);letter-spacing:0.06em;user-select:none;}
+.achip:hover{border-color:var(--green);background:var(--green3);}
+.achip.sel{border-color:var(--green);background:var(--green3);color:var(--green2);box-shadow:0 0 0 3px rgba(29,185,84,0.15);}
+.btn-check{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;
+  font-family:var(--font-display);font-weight:600;font-size:0.98rem;padding:0.82rem;border:none;
+  border-radius:var(--radius-sm);cursor:pointer;transition:all 0.16s;}
+.btn-check:hover{filter:brightness(1.06);transform:translateY(-2px);}
+/* Proporção visual pós-Punnett */
+.ratio-bar{margin-top:0.9rem;padding:0.7rem 0.9rem;background:var(--blue-dim);
+  border-radius:var(--radius-sm);border:1.5px solid rgba(45,125,210,0.2);}
+.ratio-label{font-size:0.72rem;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.5rem;}
+.ratio-track{display:flex;border-radius:6px;overflow:hidden;height:20px;gap:2px;}
+.ratio-seg{display:flex;align-items:center;justify-content:center;font-size:0.62rem;font-weight:800;color:#fff;
+  transition:width 0.7s cubic-bezier(.4,0,.2,1);border-radius:4px;}
+.ratio-legend{display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.4rem;}
+.ratio-leg-item{display:flex;align-items:center;gap:0.3rem;font-size:0.7rem;font-weight:700;color:var(--text-dim);}
+.ratio-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* ── CROSSING ── */
+#screen-crossing{padding:70px 1rem 2rem;}
+.crossing-stage{max-width:460px;width:100%;margin:0 auto;background:var(--panel);border:2px solid var(--border);
+  border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow-lg);animation:cardSlide 0.38s both;}
+.cross-title{font-family:var(--font-display);font-size:1.05rem;color:var(--text);font-weight:600;margin-bottom:1rem;}
+.plant-row{display:flex;justify-content:center;align-items:center;gap:1.6rem;margin-bottom:0.7rem;}
+.plant{text-align:center;}
+.plant-emoji{font-size:2.6rem;display:block;margin-bottom:0.22rem;animation:plantSway 2s ease-in-out infinite alternate;}
+@keyframes plantSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.plant-geno{font-family:var(--font-display);font-size:0.9rem;font-weight:600;color:var(--green);}
+.plant-pheno{font-size:0.66rem;color:var(--text-muted);font-weight:700;}
+.cross-x2{font-size:1.5rem;color:var(--text-muted);}
+.pollen-row{height:38px;position:relative;overflow:hidden;margin-bottom:0.9rem;}
+.pollen-dot{position:absolute;width:8px;height:8px;background:var(--gold);border-radius:50%;
+  animation:pollenFly 1.2s ease-in-out infinite;box-shadow:0 0 6px var(--gold);}
+@keyframes pollenFly{0%{left:12%;top:50%;transform:translate(-50%,-50%) scale(0);opacity:0;}
+  30%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{left:88%;top:50%;transform:translate(-50%,-50%) scale(0.5);opacity:0;}}
+.lesson-box{font-size:0.8rem;color:var(--text-dim);background:var(--gold-dim);border-left:3px solid var(--gold);
+  border-radius:0 var(--radius-xs) var(--radius-xs) 0;padding:0.6rem 0.85rem;margin-bottom:0.85rem;line-height:1.5;font-weight:600;}
+.offspring-label{font-size:0.7rem;color:var(--text-muted);font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;}
+.offspring-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.4rem;margin-bottom:1.2rem;}
+.offspring-card{background:var(--panel2);border:2px solid var(--border);border-radius:var(--radius-xs);
+  padding:0.5rem 0.22rem;text-align:center;animation:popIn 0.3s cubic-bezier(.4,0,.2,1) both;}
+.offspring-emoji{font-size:1.3rem;display:block;}
+.offspring-geno{font-size:0.65rem;color:var(--green2);font-weight:800;font-family:var(--font-display);}
+.offspring-pheno{font-size:0.58rem;color:var(--text-muted);font-weight:700;}
+
+/* ── RANKING ── */
+#screen-ranking{padding:70px 1rem 2rem;}
+.ranking-wrap{max-width:460px;width:100%;margin:0 auto;padding-top:1rem;animation:popIn 0.4s both;}
+.rank-title{font-family:var(--font-display);font-size:1.7rem;color:var(--text);font-weight:600;text-align:center;margin-bottom:0.2rem;}
+.rank-sub{text-align:center;color:var(--text-muted);font-size:0.8rem;font-weight:700;margin-bottom:1.1rem;}
+.rank-list{display:flex;flex-direction:column;gap:0.4rem;margin-bottom:1rem;}
+.rank-item{display:flex;align-items:center;gap:0.65rem;background:var(--panel);border:2px solid var(--border);
+  border-radius:var(--radius-sm);padding:0.7rem 0.85rem;}
+.rank-item.r1{border-color:var(--gold);background:var(--gold-dim);}
+.rank-item.r2{border-color:#c0c0c0;background:#f8f8f8;}
+.rank-item.r3{border-color:#cd7f32;background:#fdf6ee;}
+.rank-pos{font-size:1rem;width:22px;text-align:center;flex-shrink:0;}
+.rank-av{font-size:1.1rem;flex-shrink:0;}
+.rank-name{flex:1;font-weight:800;font-size:0.86rem;}
+.rank-score{font-weight:900;color:var(--gold2);font-family:var(--font-display);font-size:0.92rem;}
+.rank-new{font-size:0.62rem;background:var(--green3);color:var(--green2);border-radius:4px;padding:0.1rem 0.32rem;font-weight:800;}
+.rank-form{display:flex;gap:0.45rem;margin-bottom:0.6rem;}
+.rank-input{flex:1;background:var(--panel2);border:2px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:0.88rem;font-weight:700;padding:0.6rem 0.85rem;
+  border-radius:var(--radius-sm);outline:none;transition:border-color 0.16s;}
+.rank-input:focus{border-color:var(--green);}
+.rank-input::placeholder{color:var(--text-muted);}
+.btn-save{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;font-family:var(--font-display);
+  font-weight:600;font-size:0.88rem;padding:0.6rem 1rem;border:none;border-radius:var(--radius-sm);cursor:pointer;white-space:nowrap;}
+.btn-outline{width:100%;background:transparent;border:2px solid var(--border);color:var(--text-dim);
+  font-family:var(--font-body);font-weight:800;font-size:0.82rem;padding:0.6rem;
+  border-radius:var(--radius-sm);cursor:pointer;transition:all 0.16s;margin-top:0.4rem;}
+.btn-outline:hover{border-color:var(--green);color:var(--green2);}
+
+/* ── RESULT ── */
+#screen-result{padding:70px 1rem 2rem;text-align:center;}
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:300;}
+.result-wrap{max-width:480px;width:100%;margin:0 auto;padding-top:1rem;animation:popIn 0.6s both;}
+.result-trophy{font-size:4.5rem;display:block;margin-bottom:0.7rem;animation:bounce 1s ease infinite alternate;}
+.result-hl{font-family:var(--font-display);font-size:1.9rem;font-weight:600;color:var(--text);margin-bottom:0.3rem;}
+.result-pts{font-size:3.5rem;font-weight:900;color:var(--gold2);font-family:var(--font-display);letter-spacing:-0.02em;}
+.result-pts-lbl{font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.15em;font-weight:800;margin-bottom:0.3rem;}
+.stars-row{display:flex;justify-content:center;gap:0.3rem;font-size:1.9rem;margin-bottom:0.9rem;}
+.star{animation:starPop 0.4s cubic-bezier(.4,0,.2,1) both;}
+@keyframes starPop{from{transform:scale(0) rotate(-30deg)}to{transform:scale(1) rotate(0)}}
+.result-msg{color:var(--text-dim);font-size:0.88rem;line-height:1.6;margin-bottom:1.3rem;font-weight:600;}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.55rem;margin-bottom:0.9rem;}
+.stat-card{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem 0.4rem;text-align:center;}
+.stat-val{font-size:1.7rem;font-weight:900;color:var(--green);font-family:var(--font-display);}
+.stat-lbl{font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;font-weight:800;}
+.result-btns{display:flex;gap:0.55rem;flex-wrap:wrap;justify-content:center;margin-bottom:0.8rem;}
+.btn-replay{background:linear-gradient(135deg,var(--green),var(--green2));color:#fff;font-family:var(--font-display);
+  font-weight:600;font-size:0.92rem;padding:0.8rem 1.8rem;border:none;border-radius:50px;cursor:pointer;
+  box-shadow:0 4px 18px var(--green-glow);transition:all 0.16s;}
+.btn-replay:hover{transform:translateY(-2px);filter:brightness(1.08);}
+.btn-retry-err{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;font-family:var(--font-display);
+  font-weight:600;font-size:0.92rem;padding:0.8rem 1.8rem;border:none;border-radius:50px;cursor:pointer;
+  box-shadow:0 4px 18px rgba(245,166,35,0.3);transition:all 0.16s;}
+.btn-retry-err:hover{transform:translateY(-2px);filter:brightness(1.08);}
+.btn-share{background:transparent;border:2px solid var(--border);color:var(--text-dim);font-family:var(--font-body);
+  font-weight:800;font-size:0.88rem;padding:0.8rem 1.6rem;border-radius:50px;cursor:pointer;transition:all 0.16s;}
+.btn-share:hover{border-color:var(--green);color:var(--green2);}
+.btn-review-link{background:transparent;border:2px solid var(--border);color:var(--text-dim);font-family:var(--font-body);
+  font-weight:800;font-size:0.82rem;padding:0.65rem 1.4rem;border-radius:50px;cursor:pointer;transition:all 0.16s;width:100%;margin-top:0.2rem;}
+.btn-review-link:hover{border-color:var(--purple);color:var(--purple);}
+/* QR */
+.qr-wrap{margin-top:0.9rem;text-align:center;}
+.qr-label{font-size:0.72rem;color:var(--text-muted);font-weight:700;margin-bottom:0.5rem;}
+.qr-url{font-size:0.62rem;color:var(--text-muted);font-weight:600;margin-top:0.35rem;
+  word-break:break-all;max-width:140px;margin-left:auto;margin-right:auto;}
+#qr-code-box{display:inline-block;border-radius:var(--radius-xs);
+  border:2px solid var(--border);overflow:hidden;line-height:0;}
+
+/* ── REVIEW SCREEN ── */
+#screen-review{padding:70px 1rem 2rem;}
+.review-wrap{max-width:620px;width:100%;margin:0 auto;padding-top:1rem;}
+.review-title{font-family:var(--font-display);font-size:1.5rem;color:var(--text);font-weight:600;margin-bottom:0.2rem;}
+.review-sub{font-size:0.8rem;color:var(--text-muted);font-weight:700;margin-bottom:1rem;}
+.review-item{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:0.9rem 1.1rem;margin-bottom:0.6rem;animation:cardSlide 0.3s both;}
+.review-item.ri-ok{border-color:var(--green);}
+.review-item.ri-err{border-color:var(--red);}
+.ri-header{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem;}
+.ri-icon{font-size:1rem;flex-shrink:0;}
+.ri-qtext{font-size:0.85rem;font-weight:800;color:var(--text);flex:1;}
+.ri-your{font-size:0.78rem;color:var(--red);font-weight:700;margin-bottom:0.2rem;}
+.ri-correct{font-size:0.78rem;color:var(--green2);font-weight:700;margin-bottom:0.35rem;}
+.ri-explain{font-size:0.76rem;color:var(--text-dim);line-height:1.5;font-weight:600;background:var(--panel2);
+  border-radius:var(--radius-xs);padding:0.5rem 0.7rem;}
+
+/* ── GLOSSARY SCREEN ── */
+#screen-glossary{padding:70px 1rem 2rem;}
+.glossary-wrap{max-width:600px;width:100%;margin:0 auto;padding-top:1rem;}
+.glossary-title{font-family:var(--font-display);font-size:1.5rem;color:var(--text);font-weight:600;margin-bottom:0.2rem;}
+.glossary-sub{font-size:0.8rem;color:var(--text-muted);font-weight:700;margin-bottom:1rem;}
+.gterm{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:0.85rem 1.1rem;margin-bottom:0.5rem;cursor:pointer;transition:all 0.15s;}
+.gterm:hover{border-color:var(--green);background:var(--green3);}
+.gterm-word{font-family:var(--font-display);font-size:1rem;color:var(--green2);font-weight:600;display:flex;align-items:center;justify-content:space-between;}
+.gterm-def{font-size:0.82rem;color:var(--text-dim);line-height:1.55;font-weight:600;margin-top:0.4rem;display:none;}
+.gterm.open .gterm-def{display:block;animation:cardSlide 0.2s both;}
+.gterm.open .gterm-word::after{content:'▲';}
+.gterm .gterm-word::after{content:'▼';font-size:0.6rem;color:var(--text-muted);}
+.gterm-ex{font-size:0.76rem;color:var(--text-muted);margin-top:0.25rem;font-style:italic;}
+.glossary-search{width:100%;background:var(--panel);border:2px solid var(--border);color:var(--text);
+  font-family:var(--font-body);font-size:0.9rem;font-weight:700;padding:0.65rem 1rem;
+  border-radius:var(--radius-sm);outline:none;margin-bottom:0.9rem;transition:border-color 0.16s;}
+.glossary-search:focus{border-color:var(--green);}
+.glossary-search::placeholder{color:var(--text-muted);}
+
+/* ── AI LOADING ── */
+.ai-loading{display:flex;align-items:center;gap:0.7rem;background:var(--purple-dim);border:1.5px solid rgba(124,92,191,0.2);
+  border-radius:var(--radius-sm);padding:0.8rem 1rem;margin-bottom:0.7rem;font-size:0.8rem;font-weight:700;color:var(--purple);}
+.spinner{width:18px;height:18px;border:2.5px solid rgba(124,92,191,0.2);border-top-color:var(--purple);
+  border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+
+/* ── TOAST & SOUND ── */
+.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--text);color:#fff;border-radius:50px;padding:0.5rem 1.2rem;font-size:0.8rem;font-weight:800;
+  z-index:500;opacity:0;pointer-events:none;transition:all 0.26s;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,0.12);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.sound-btn{position:fixed;bottom:1rem;right:1rem;z-index:500;background:var(--panel);
+  border:2px solid var(--border);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;
+  justify-content:center;cursor:pointer;font-size:1rem;transition:all 0.16s;box-shadow:var(--shadow);}
+.sound-btn:hover{border-color:var(--green);transform:scale(1.1);}
+
+/* ── SCHOOL BANNER ── */
+.school-banner{display:flex;align-items:center;gap:0.5rem;justify-content:center;
+  flex-wrap:wrap;margin-bottom:1.2rem;}
+.school-beta{background:var(--gold2);color:#fff;font-size:0.62rem;font-weight:900;
+  letter-spacing:0.14em;text-transform:uppercase;border-radius:4px;
+  padding:0.18rem 0.55rem;flex-shrink:0;}
+.school-name{font-size:0.78rem;font-weight:800;color:var(--text-dim);
+  background:var(--panel);border:1.5px solid var(--border);border-radius:20px;
+  padding:0.28rem 0.8rem;}
+
+/* ── TEACHER ── */
+#screen-teacher.active{justify-content:flex-start;padding-top:1.5rem;overflow-y:auto;}
+.teacher-wrap{max-width:520px;width:100%;margin:0 auto;padding:1rem;animation:popIn 0.4s both;}
+.teacher-header{display:flex;align-items:center;gap:0.9rem;margin-bottom:1.2rem;}
+.teacher-icon{font-size:2.5rem;}
+.teacher-title{font-family:var(--font-display);font-size:1.5rem;color:var(--text);font-weight:600;}
+.teacher-sub{font-size:0.78rem;color:var(--text-muted);font-weight:700;}
+.t-card{background:var(--panel);border:2px solid var(--border);border-radius:var(--radius-sm);
+  padding:1rem 1.1rem;margin-bottom:0.8rem;box-shadow:var(--shadow);}
+.t-card-title{font-family:var(--font-display);font-size:1rem;color:var(--text);font-weight:600;margin-bottom:0.3rem;}
+.t-card-desc{font-size:0.78rem;color:var(--text-muted);font-weight:600;line-height:1.4;}
+.t-setting{display:flex;align-items:center;justify-content:space-between;
+  padding:0.55rem 0;border-bottom:1px solid var(--border2);}
+.t-setting:last-child{border-bottom:none;}
+.t-set-label{font-size:0.84rem;font-weight:700;color:var(--text-dim);}
+/* Toggle switch */
+.t-toggle{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0;}
+.t-toggle input{opacity:0;width:0;height:0;}
+.t-slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:24px;transition:all 0.2s;}
+.t-slider::before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;
+  background:#fff;border-radius:50%;transition:all 0.2s;}
+.t-toggle input:checked+.t-slider{background:var(--green);}
+.t-toggle input:checked+.t-slider::before{transform:translateX(18px);}
+/* Teacher ranking rows */
+.t-rank-row{display:flex;align-items:center;gap:0.6rem;padding:0.45rem 0;
+  border-bottom:1px solid var(--border2);font-size:0.82rem;}
+.t-rank-row:last-child{border-bottom:none;}
+.t-rank-av{font-size:1rem;}
+.t-rank-name{flex:1;font-weight:700;}
+.t-rank-score{font-weight:900;color:var(--gold2);font-family:var(--font-display);}
+.t-rank-date{font-size:0.68rem;color:var(--text-muted);font-weight:600;}
+/* Bank summary chips */
+.bank-row{display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;}
+.bank-chip{background:var(--panel2);border:1.5px solid var(--border);border-radius:var(--radius-xs);
+  padding:0.25rem 0.6rem;font-size:0.72rem;font-weight:800;color:var(--text-dim);}
+.bank-chip.green{background:var(--green3);border-color:var(--green);color:var(--green2);}
+.bank-chip.gold{background:var(--gold-dim);border-color:var(--gold);color:var(--gold2);}
+.bank-chip.purple{background:var(--purple-dim);border-color:var(--purple);color:var(--purple);}
+
+/* ── PUNNETT VICTORY ANIMATION ── */
+@keyframes cellVictory{
+  0%{transform:scale(1);background:var(--green3);}
+  40%{transform:scale(1.18);background:#a8ffc4;box-shadow:0 0 16px rgba(29,185,84,0.5);}
+  70%{transform:scale(0.96);}
+  100%{transform:scale(1);background:var(--green3);}
+}
+.pc-btn.victory{animation:cellVictory 0.5s cubic-bezier(.4,0,.2,1) both;}
+
+@media(max-width:500px){
+  .options-grid,.mode-grid{grid-template-columns:1fr;}
+  .hud-xp,.hud-badge{display:none;}
+  .pc-btn,.pt th{width:58px;height:58px;} .pt th{height:36px;}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+<div class="toast" id="toast"></div>
+<div class="sound-btn" onclick="toggleSound()">🔊</div>
+<div class="streak-popup" id="streak-popup"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-logo">🧬 Mendel</div>
+  <div class="hud-center">
+    <div class="hud-bar-wrap"><div class="hud-bar-fill" id="hud-fill" style="width:0%"></div></div>
+    <span class="hud-prog-text" id="hud-txt">0/0</span>
+  </div>
+  <div class="hud-right">
+    <div class="hud-streak" id="hud-streak">🔥 <span id="streak-count">0</span></div>
+    <div class="hud-xp" id="hud-xp">0 XP</div>
+    <div class="hud-score" id="hud-score">⭐ 0</div>
+    <div class="timer-wrap" id="timer-wrap">
+      <svg class="timer-svg" width="36" height="36" viewBox="0 0 38 38">
+        <circle class="t-bg" cx="19" cy="19" r="16"/>
+        <circle class="t-arc" id="t-arc" cx="19" cy="19" r="16" stroke-dasharray="100.53" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-num" id="t-num">25</div>
+    </div>
+    <button class="hud-icon-btn" onclick="openGlossary()" title="Glossário">📖</button>
+  </div>
+</div>
+
+<!-- ═══ INTRO ═══ -->
+<div class="screen active" id="screen-intro">
+  <div class="intro-wrap">
+    <div class="mendel-char" id="mendel-display">🧑‍🔬</div>
+    <h1 class="gtitle">Laboratório<br>de Mendel</h1>
+    <p class="gsubtitle">Genética · Ensino Fundamental II</p>
+    <div class="school-banner">
+      <span class="school-beta">VERSÃO TESTE</span>
+      <span class="school-name">🏫 E.M. Monsenhor Antônio Tabosa Braga</span>
+    </div>
+
+    <!-- Avatar -->
+    <div class="filter-section">
+      <div class="filter-title">🎭 Escolha seu avatar</div>
+      <div class="avatar-pick" id="avatar-pick">
+        <div class="av-opt" data-av="🧑‍🔬" onclick="pickAvatar(this)">🧑‍🔬</div>
+        <div class="av-opt" data-av="🌱" onclick="pickAvatar(this)">🌱</div>
+        <div class="av-opt" data-av="🧬" onclick="pickAvatar(this)">🧬</div>
+        <div class="av-opt" data-av="🐸" onclick="pickAvatar(this)">🐸</div>
+        <div class="av-opt" data-av="🦋" onclick="pickAvatar(this)">🦋</div>
+        <div class="av-opt" data-av="🌻" onclick="pickAvatar(this)">🌻</div>
+        <div class="av-opt" data-av="🔬" onclick="pickAvatar(this)">🔬</div>
+        <div class="av-opt" data-av="⚗️" onclick="pickAvatar(this)">⚗️</div>
+      </div>
+    </div>
+
+    <!-- Filtro Tema -->
+    <div class="filter-section">
+      <div class="filter-title">🌿 Tema</div>
+      <div class="filter-chips" id="filter-tema">
+        <div class="fchip active" data-val="todos" onclick="setFilter('tema',this)">Todos</div>
+        <div class="fchip" data-val="intro" onclick="setFilter('tema',this)">🌱 Introdução</div>
+        <div class="fchip" data-val="lei1" onclick="setFilter('tema',this)">⚗️ 1ª Lei</div>
+        <div class="fchip" data-val="lei2" onclick="setFilter('tema',this)">🔬 2ª Lei</div>
+        <div class="fchip" data-val="punnett" onclick="setFilter('tema',this)">⬜ Punnett</div>
+        <div class="fchip" data-val="vocab" onclick="setFilter('tema',this)">📖 Vocabulário</div>
+      </div>
+    </div>
+
+    <!-- Filtro Dificuldade -->
+    <div class="filter-section">
+      <div class="filter-title">⭐ Dificuldade</div>
+      <div class="filter-chips" id="filter-dif">
+        <div class="fchip active" data-val="todos" onclick="setFilter('dif',this)">Todas</div>
+        <div class="fchip" data-val="facil" onclick="setFilter('dif',this)">🟢 Fácil</div>
+        <div class="fchip" data-val="medio" onclick="setFilter('dif',this)">🟡 Médio</div>
+        <div class="fchip" data-val="dificil" onclick="setFilter('dif',this)">🔴 Difícil</div>
+      </div>
+    </div>
+
+    <!-- Modo + Config -->
+    <div class="filter-section">
+      <div class="filter-title">🎮 Modo de Jogo</div>
+      <div class="mode-grid">
+        <div class="mode-card selected" data-mode="misto" onclick="setMode(this)">
+          <span class="mode-icon">🎲</span><span class="mode-name">Misturado</span>
+          <span class="mode-desc">Quiz + Punnett + Cruzamento</span>
+          <span class="mode-count" id="cnt-misto">—</span>
+        </div>
+        <div class="mode-card" data-mode="quiz" onclick="setMode(this)">
+          <span class="mode-icon">❓</span><span class="mode-name">Só Quiz</span>
+          <span class="mode-desc">Perguntas de múltipla escolha</span>
+          <span class="mode-count" id="cnt-quiz">—</span>
+        </div>
+        <div class="mode-card" data-mode="punnett" onclick="setMode(this)">
+          <span class="mode-icon">⬜</span><span class="mode-name">Só Punnett</span>
+          <span class="mode-desc">Monte os quadros genéticos</span>
+          <span class="mode-count" id="cnt-punnett">—</span>
+        </div>
+        <div class="mode-card" data-mode="crossing" onclick="setMode(this)">
+          <span class="mode-icon">🌱</span><span class="mode-name">Cruzamentos</span>
+          <span class="mode-desc">Veja animações de herança</span>
+          <span class="mode-count" id="cnt-crossing">—</span>
+        </div>
+      </div>
+      <div class="config-row">
+        <div class="config-item">
+          <span class="config-label">Questões:</span>
+          <select class="config-select" id="qcount-sel">
+            <option value="5">5</option><option value="10" selected>10</option>
+            <option value="15">15</option><option value="20">20</option><option value="35">35</option>
+          </select>
+        </div>
+        <div class="config-item">
+          <span class="config-label">Modo:</span>
+          <select class="config-select" id="timer-sel">
+            <option value="1">Com timer</option>
+            <option value="0">Sem timer</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-play" id="btn-play" onclick="startGame()">🌱 Jogar!</button>
+    <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap;margin-top:0.5rem">
+      <button class="btn-glossary-link" onclick="openGlossary()">📖 Glossário</button>
+      <button class="btn-glossary-link" onclick="openTeacher()" style="border-color:var(--gold);color:var(--gold2)">🎓 Modo Professor</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PHASE ═══ -->
+<div class="screen" id="screen-phase">
+  <div class="phase-card">
+    <span class="ph-icon" id="ph-icon">🌱</span>
+    <div class="ph-badge" id="ph-badge">Fase</div>
+    <div class="ph-title" id="ph-title">Título</div>
+    <div class="ph-desc" id="ph-desc">Descrição</div>
+    <button class="btn-continue" onclick="beginPhase()">Começar! →</button>
+  </div>
+</div>
+
+<!-- ═══ QUIZ ═══ -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-inner">
+    <div class="question-card" id="question-card"></div>
+    <div class="feedback-card" id="feedback-card"></div>
+    <button class="btn-next" id="btn-next" onclick="nextStep()">Próxima →</button>
+  </div>
+</div>
+
+<!-- ═══ PUNNETT ═══ -->
+<div class="screen" id="screen-punnett">
+  <div class="punnett-inner">
+    <div class="punnett-card" id="punnett-card"></div>
+    <div class="feedback-card" id="punnett-feedback" style="margin-bottom:0.7rem"></div>
+    <button class="btn-next" id="punnett-next" onclick="nextStep()">Próxima →</button>
+  </div>
+</div>
+
+<!-- ═══ CROSSING ═══ -->
+<div class="screen" id="screen-crossing">
+  <div class="crossing-stage" id="crossing-stage"></div>
+</div>
+
+<!-- ═══ RANKING ═══ -->
+<div class="screen" id="screen-ranking">
+  <div class="ranking-wrap">
+    <h2 class="rank-title">🏆 Ranking</h2>
+    <p class="rank-sub">Salve sua pontuação!</p>
+    <div class="rank-list" id="rank-list"></div>
+    <div id="rank-save-area">
+      <div class="rank-form">
+        <input class="rank-input" id="player-name" placeholder="Seu nome..." maxlength="20">
+        <button class="btn-save" onclick="saveScore()">Salvar 💾</button>
+      </div>
+    </div>
+    <button class="btn-outline" onclick="goToResult()">Ver resultado completo →</button>
+  </div>
+</div>
+
+<!-- ═══ RESULT ═══ -->
+<div class="screen" id="screen-result">
+  <div class="result-wrap">
+    <span class="result-trophy" id="r-trophy">🏆</span>
+    <div class="stars-row" id="r-stars"></div>
+    <div class="result-hl" id="r-hl">Parabéns!</div>
+    <div class="result-pts" id="r-pts">0</div>
+    <div class="result-pts-lbl">pontos</div>
+    <div class="result-msg" id="r-msg"></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="rs-c">0</div><div class="stat-lbl">Acertos</div></div>
+      <div class="stat-card"><div class="stat-val" id="rs-w">0</div><div class="stat-lbl">Erros</div></div>
+      <div class="stat-card"><div class="stat-val" id="rs-x">0</div><div class="stat-lbl">XP</div></div>
+    </div>
+    <div class="result-btns">
+      <button class="btn-replay" onclick="restartGame()">🔄 Jogar de Novo</button>
+      <button class="btn-retry-err" id="btn-retry-err" onclick="retryErrors()" style="display:none">❌ Refazer Erros</button>
+      <button class="btn-share" onclick="shareResult()">📋 Copiar</button>
+    </div>
+    <button class="btn-review-link" onclick="openReview()">📝 Revisar Questões Respondidas</button>
+    <div class="qr-wrap">
+      <div class="qr-label">📱 Compartilhe o jogo com um amigo:</div>
+      <div id="qr-code-box"></div>
+      <div class="qr-url" id="qr-url-text"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REVIEW ═══ -->
+<div class="screen" id="screen-review">
+  <div class="review-wrap">
+    <div class="review-title">📝 Revisão da Partida</div>
+    <div class="review-sub" id="review-sub">Veja as questões que respondeu</div>
+    <div id="review-list"></div>
+    <button class="btn-outline" onclick="goToResult()" style="margin-top:0.5rem">← Voltar ao resultado</button>
+  </div>
+</div>
+
+<!-- ═══ GLOSSARY ═══ -->
+<div class="screen" id="screen-glossary">
+  <div class="glossary-wrap">
+    <div class="glossary-title">📖 Glossário de Genética</div>
+    <div class="glossary-sub">Clique em um termo para ver a definição</div>
+    <input class="glossary-search" id="glossary-search" placeholder="🔍 Buscar termo..." oninput="filterGlossary(this.value)">
+    <div id="glossary-list"></div>
+    <button class="btn-outline" onclick="closeGlossary()" style="margin-top:0.5rem">← Voltar</button>
+  </div>
+</div>
+
+<!-- ═══ TEACHER ═══ -->
+<div class="screen" id="screen-teacher">
+  <div class="teacher-wrap">
+    <div class="teacher-header">
+      <span class="teacher-icon">🎓</span>
+      <div>
+        <div class="teacher-title">Modo Professor</div>
+        <div class="teacher-sub">Painel de controle da turma</div>
+      </div>
+    </div>
+
+    <!-- Login -->
+    <div id="teacher-login">
+      <div class="t-card">
+        <div class="t-card-title">🔐 Acesso</div>
+        <div class="t-card-desc">Digite a senha do professor para acessar o painel.</div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.8rem">
+          <input class="rank-input" id="teacher-pwd" type="password" placeholder="Senha..." maxlength="30"
+            onkeydown="if(event.key==='Enter')checkTeacherPwd()">
+          <button class="btn-save" onclick="checkTeacherPwd()">Entrar</button>
+        </div>
+        <div id="pwd-err" style="color:var(--red);font-size:0.78rem;font-weight:700;margin-top:0.4rem;display:none">
+          ❌ Senha incorreta.
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel (oculto até login) -->
+    <div id="teacher-panel" style="display:none">
+      <!-- Configurações de aula -->
+      <div class="t-card">
+        <div class="t-card-title">⚙️ Configurações de Aula</div>
+        <div class="t-setting">
+          <span class="t-set-label">Desativar timer</span>
+          <label class="t-toggle"><input type="checkbox" id="t-no-timer" onchange="saveTeacherCfg()"><span class="t-slider"></span></label>
+        </div>
+        <div class="t-setting">
+          <span class="t-set-label">Ocultar dificuldade (estrelas)</span>
+          <label class="t-toggle"><input type="checkbox" id="t-hide-diff" onchange="saveTeacherCfg()"><span class="t-slider"></span></label>
+        </div>
+        <div class="t-setting">
+          <span class="t-set-label">Mostrar só questões fáceis</span>
+          <label class="t-toggle"><input type="checkbox" id="t-only-easy" onchange="saveTeacherCfg()"><span class="t-slider"></span></label>
+        </div>
+        <div class="t-setting">
+          <span class="t-set-label">Modo sondagem (sem pontos)</span>
+          <label class="t-toggle"><input type="checkbox" id="t-survey" onchange="saveTeacherCfg()"><span class="t-slider"></span></label>
+        </div>
+      </div>
+
+      <!-- Alterar senha -->
+      <div class="t-card">
+        <div class="t-card-title">🔑 Alterar Senha</div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
+          <input class="rank-input" id="t-new-pwd" type="password" placeholder="Nova senha..." maxlength="30">
+          <button class="btn-save" onclick="changeTeacherPwd()">Salvar</button>
+        </div>
+      </div>
+
+      <!-- Ranking da turma -->
+      <div class="t-card">
+        <div class="t-card-title">🏆 Ranking da Turma</div>
+        <div class="t-card-desc">Últimas pontuações salvas neste dispositivo.</div>
+        <div id="teacher-rank-list" style="margin-top:0.7rem"></div>
+        <button class="btn-outline" onclick="clearRanking()" style="margin-top:0.6rem;color:var(--red);border-color:var(--red)">
+          🗑️ Limpar ranking
+        </button>
+      </div>
+
+      <!-- Resumo do banco -->
+      <div class="t-card">
+        <div class="t-card-title">📊 Banco de Questões</div>
+        <div id="teacher-bank-summary"></div>
+      </div>
+
+      <button class="btn-outline" onclick="logoutTeacher()" style="margin-top:0.3rem">← Sair do modo professor</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ══════ ÁUDIO ══════ */
+let actx=null,snd=true;
+function ac(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;}
+function tone(f,t,d,v=0.18){if(!snd)return;try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d);o.start();o.stop(c.currentTime+d);}catch(e){}}
+const sfx={
+  ok:()=>{tone(523,'sine',0.1,0.2);setTimeout(()=>tone(659,'sine',0.1,0.18),70);setTimeout(()=>tone(784,'sine',0.16,0.2),140);},
+  err:()=>{tone(280,'sawtooth',0.07,0.16);setTimeout(()=>tone(230,'sawtooth',0.12,0.16),70);},
+  click:()=>tone(440,'sine',0.04,0.07),
+  phase:()=>[523,587,659,698,784].forEach((f,i)=>setTimeout(()=>tone(f,'sine',0.09,0.09),i*70)),
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,'sine',0.22,0.14),i*100)),
+  streak:()=>{tone(880,'sine',0.08,0.15);setTimeout(()=>tone(1047,'sine',0.1,0.18),80);},
+  tick:()=>tone(880,'square',0.03,0.05),
+};
+function toggleSound(){snd=!snd;document.querySelector('.sound-btn').textContent=snd?'🔊':'🔇';toast(snd?'🔊 Som ligado':'🔇 Som desligado');}
+
+/* ══════ PRNG ══════ */
+function createRNG(seed){let s=(seed^0x9e3779b9)>>>0||1;return function(){s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
+function makeSeed(){const t=Date.now(),p=(typeof performance!=='undefined'?performance.now()*1000|0:Math.random()*1e9|0);return(t^p^(t>>>16))>>>0;}
+function fisherYates(arr,rng){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ══════ AVATAR ══════ */
+let chosenAvatar='🧑‍🔬';
+function pickAvatar(el){
+  // Remove chosen de todos explicitamente antes de adicionar ao clicado
+  document.querySelectorAll('#avatar-pick .av-opt').forEach(a=>{
+    a.classList.remove('chosen');
+    a.style.borderColor='';
+    a.style.background='';
+    a.style.boxShadow='';
+  });
+  el.classList.add('chosen');
+  chosenAvatar=el.dataset.av;
+  document.getElementById('mendel-display').textContent=chosenAvatar;
+  sfx.click();
+}
+// Inicializa avatar padrão via JS no carregamento
+document.addEventListener('DOMContentLoaded',()=>{
+  const first=document.querySelector('#avatar-pick .av-opt');
+  if(first) pickAvatar(first);
+});
+
+/* ══════ GLOSSÁRIO ══════ */
+const GLOSSARY=[
+  {word:'Genética',def:'Ciência que estuda como as características são herdadas de pais para filhos.',ex:'A cor dos seus olhos é determinada pelos seus genes.'},
+  {word:'Gene',def:'Trecho do DNA que controla uma característica específica do organismo.',ex:'Existe um gene para a cor dos olhos, outro para o tipo sanguíneo, etc.'},
+  {word:'Alelo',def:'Versão alternativa de um gene. Cada pessoa tem dois alelos para cada característica — um do pai e um da mãe.',ex:'O gene da cor dos olhos tem alelo para azul (b) e alelo para castanho (B).'},
+  {word:'Dominante',def:'Alelo que aparece no fenótipo mesmo quando há apenas um deles. Representado por letra maiúscula.',ex:'B (olho castanho) é dominante: Bb → olho castanho.'},
+  {word:'Recessivo',def:'Alelo que só aparece no fenótipo quando há dois iguais (aa). Fica "escondido" quando há um dominante.',ex:'b (olho azul) é recessivo: só aparece em bb.'},
+  {word:'Homozigoto',def:'Indivíduo com dois alelos iguais para uma característica (AA ou aa).',ex:'AA = homozigoto dominante. aa = homozigoto recessivo.'},
+  {word:'Heterozigoto',def:'Indivíduo com dois alelos diferentes para uma característica (Aa). Também chamado de híbrido.',ex:'Aa = heterozigoto. O alelo A aparece, mas o a fica escondido.'},
+  {word:'Genótipo',def:'A composição genética do organismo — a combinação de alelos. É o "código interno".',ex:'AA, Aa e aa são genótipos diferentes para uma mesma característica.'},
+  {word:'Fenótipo',def:'A característica visível do organismo, resultado do genótipo e do ambiente.',ex:'Dois indivíduos com genótipos AA e Aa podem ter o mesmo fenótipo (olho castanho).'},
+  {word:'1ª Lei de Mendel',def:'Lei da Segregação: os dois alelos de um par se separam durante a formação dos gametas, e cada gameta recebe apenas um.',ex:'Um pai Aa produz gametas A e a com 50% de chance cada.'},
+  {word:'2ª Lei de Mendel',def:'Lei da Segregação Independente: alelos de características diferentes se segregam de forma independente. Vale para genes em cromossomos diferentes.',ex:'A cor e a textura da ervilha são herdadas de forma independente.'},
+  {word:'Gameta',def:'Célula reprodutiva (óvulo ou espermatozoide) com apenas metade dos cromossomos do organismo.',ex:'O espermatozoide e o óvulo se unem na fecundação formando um novo ser.'},
+  {word:'Meiose',def:'Tipo de divisão celular que forma os gametas, reduzindo os cromossomos à metade.',ex:'Uma célula com 46 cromossomos produz gametas com 23 cromossomos.'},
+  {word:'Quadro de Punnett',def:'Tabela usada para prever os genótipos e fenótipos possíveis dos filhos de um cruzamento.',ex:'Cruzando Aa × Aa no quadro de Punnett: 1 AA, 2 Aa, 1 aa.'},
+  {word:'Testcross',def:'Cruzamento de um indivíduo com genótipo desconhecido com um homozigoto recessivo (aa) para revelar o genótipo.',ex:'Se todos os filhos têm fenótipo dominante, o pai era AA. Se metade for recessivo, era Aa.'},
+  {word:'Proporção 3:1',def:'Resultado clássico do cruzamento entre dois heterozigotos (Aa × Aa): 3 com fenótipo dominante para 1 recessivo.',ex:'Mendel cruzou Vv × Vv e obteve ~3 flores roxas para cada 1 flor branca.'},
+  {word:'Características hereditárias',def:'Características transmitidas dos pais para os filhos através dos gametas.',ex:'Cor dos olhos, tipo sanguíneo, cor do cabelo são características hereditárias.'},
+  {word:'Características adquiridas',def:'Características desenvolvidas ao longo da vida por influência do ambiente. NÃO são herdadas.',ex:'Uma cicatriz ou habilidade aprendida não é transmitida para os filhos.'},
+  {word:'Proporção 1:1',def:'Resultado do testcross de um heterozigoto (Aa × aa): metade dos filhos terá fenótipo dominante e metade recessivo.',ex:'Cruzando Aa × aa: 1 Aa (dominante) para 1 aa (recessivo).'},
+  {word:'Cromossomo',def:'Estrutura no núcleo celular que carrega os genes. Humanos têm 46 cromossomos (23 pares).',ex:'Cada cromossomo carrega centenas ou milhares de genes.'},
+];
+
+function openGlossary(){_glossaryFrom=document.querySelector('.screen.active')?.id||'screen-intro';renderGlossary('');showScreen('screen-glossary');sfx.click();}
+function closeGlossary(){showScreen(_glossaryFrom||'screen-intro');}
+function renderGlossary(search){
+  const q=search.toLowerCase();
+  const filtered=GLOSSARY.filter(g=>g.word.toLowerCase().includes(q)||g.def.toLowerCase().includes(q));
+  document.getElementById('glossary-list').innerHTML=filtered.map(g=>`
+    <div class="gterm" onclick="toggleGTerm(this)">
+      <div class="gterm-word">${g.word}</div>
+      <div class="gterm-def">${g.def}<div class="gterm-ex">Ex: ${g.ex}</div></div>
+    </div>`).join('');
+}
+function filterGlossary(v){renderGlossary(v);}
+function toggleGTerm(el){el.classList.toggle('open');sfx.click();}
+renderGlossary('');
+
+/* ══════ BANCO DE QUESTÕES ══════
+   Deduplicado: removidas questões repetidas do banco original.
+   Mantidas versões mais didáticas de cada conceito.
+══════ */
+const QB=[
+  // INTRODUÇÃO
+  {id:1,type:'quiz',tema:'intro',dif:'facil',text:'O que é genética?',
+   options:['Estudo da herança e variação dos seres vivos','Estudo das plantas','Estudo dos vírus','Estudo dos ossos'],
+   correct:0,xp:10,tip:'Mendel é considerado o pai da genética!',
+   feedback:{ok:'Isso! Genética é a ciência que estuda como as características são herdadas dos pais.',err:'Genética é o estudo da herança — como as características passam de pais para filhos.'}},
+  {id:2,type:'quiz',tema:'intro',dif:'facil',text:'Gregor Mendel realizou seus experimentos com qual planta?',
+   options:['Ervilha','Milho','Tomate','Rosa'],
+   correct:0,xp:10,tip:'Ele escolheu ervilhas porque crescem rápido e têm características bem definidas.',
+   feedback:{ok:'Sim! Mendel usou a ervilha (Pisum sativum) em seus experimentos.',err:'Mendel usou ervilhas! Elas têm características muito distintas, perfeitas para o estudo.'}},
+  {id:3,type:'quiz',tema:'intro',dif:'facil',text:'As características hereditárias são transmitidas através de:',
+   options:['Gametas (óvulo e espermatozoide)','Sangue','Respiração','Alimentação'],
+   correct:0,xp:10,tip:'Os gametas carregam metade das informações genéticas de cada pai!',
+   feedback:{ok:'Exato! Os gametas carregam o material genético dos pais para os filhos.',err:'As características hereditárias são transmitidas pelos gametas — óvulo da mãe e espermatozoide do pai.'}},
+  {id:4,type:'quiz',tema:'intro',dif:'facil',text:'Qual das alternativas NÃO é uma característica hereditária?',
+   options:['Cicatriz de um acidente','Cor dos olhos','Tipo sanguíneo','Cor do cabelo'],
+   correct:0,xp:10,tip:'Características adquiridas ao longo da vida não são herdadas!',
+   feedback:{ok:'Correto! Cicatriz é adquirida, não transmitida aos filhos.',err:'Cicatriz é adquirida — não herdada. Cor dos olhos, cabelo e tipo sanguíneo são hereditários.'}},
+  {id:5,type:'quiz',tema:'intro',dif:'facil',text:'Qual a importância dos experimentos de Mendel?',
+   options:['Estabelecer as bases da genética moderna','Provar a teoria da evolução','Descobrir a estrutura do DNA','Criar novas espécies de plantas'],
+   correct:0,xp:10,tip:'Mendel criou as primeiras leis da herança — base de toda a genética!',
+   feedback:{ok:'Exato! Os experimentos de Mendel fundaram a genética moderna.',err:'Os experimentos de Mendel estabeleceram as leis da herança e fundaram a genética moderna.'}},
+  {id:6,type:'quiz',tema:'intro',dif:'medio',text:'O que é a meiose?',
+   options:['Divisão celular que forma os gametas','Divisão celular que faz crescer o organismo','Fusão de dois gametas','Processo de respiração celular'],
+   correct:0,xp:15,tip:'Meiose = divisão que forma células reprodutivas com metade dos cromossomos!',
+   feedback:{ok:'Exato! A meiose forma os gametas reduzindo os cromossomos à metade.',err:'A meiose é a divisão que forma gametas. A mitose produz células idênticas para crescimento.'}},
+  {id:7,type:'quiz',tema:'intro',dif:'medio',text:'Qual a importância da variabilidade genética para as espécies?',
+   options:['Permite adaptação e evolução','Diminui a capacidade de adaptação','Aumenta a suscetibilidade a doenças','Torna todos os indivíduos idênticos'],
+   correct:0,xp:15,tip:'Mais variação = mais chances de sobreviver a mudanças no ambiente!',
+   feedback:{ok:'Exato! A variabilidade genética permite que espécies se adaptem e evoluam.',err:'Variabilidade = adaptação. Sem ela, uma mudança ambiental poderia extinguir toda a espécie.'}},
+  // VOCABULÁRIO
+  {id:8,type:'quiz',tema:'vocab',dif:'facil',text:'Como chamamos as características que um ser vivo herda dos pais?',
+   options:['Características hereditárias','Características adquiridas','Mutações','Instintos'],
+   correct:0,xp:10,tip:'Você herdou a cor dos olhos dos seus pais!',
+   feedback:{ok:'Correto! Características hereditárias passam de pais para filhos.',err:'A resposta é "características hereditárias" — transmitidas dos pais aos filhos.'}},
+  {id:9,type:'quiz',tema:'vocab',dif:'facil',text:'O que é um gene?',
+   options:['Parte do DNA que controla uma característica','Um tipo de célula','Um vírus no DNA','Uma proteína do sangue'],
+   correct:0,xp:10,tip:'Cada gene controla uma característica, como cor dos olhos.',
+   feedback:{ok:'Exato! O gene é o trecho do DNA responsável por uma característica.',err:'O gene é a parte do DNA que "comanda" uma característica do organismo.'}},
+  {id:10,type:'quiz',tema:'vocab',dif:'facil',text:'Como chamamos as diferentes versões de um mesmo gene?',
+   options:['Alelos','Gametas','Cromossomos','Núcleos'],
+   correct:0,xp:10,tip:'Ex: o gene de cor de flor tem o alelo "roxo" e o alelo "branco".',
+   feedback:{ok:'Isso! Alelos são as versões diferentes do mesmo gene.',err:'As versões diferentes de um mesmo gene se chamam alelos.'}},
+  {id:11,type:'quiz',tema:'vocab',dif:'facil',text:'O que significa "dominante" em genética?',
+   options:['Aparece com apenas um alelo desse tipo','É o alelo mais comum','É fisicamente mais forte','Aparece só nos homens'],
+   correct:0,xp:10,tip:'Basta um alelo dominante para a característica aparecer!',
+   feedback:{ok:'Correto! Dominante aparece com pelo menos um alelo desse tipo.',err:'Dominante = aparece mesmo com apenas um alelo. Basta um!'}},
+  {id:12,type:'quiz',tema:'vocab',dif:'facil',text:'O que significa "recessivo" em genética?',
+   options:['Só aparece com dois alelos recessivos iguais','Aparece sempre','É fisicamente mais fraco','É sempre prejudicial'],
+   correct:0,xp:10,tip:'Recessivo fica "escondido" quando há um dominante junto!',
+   feedback:{ok:'Isso! Recessivo só aparece com dois alelos iguais (aa).',err:'Recessivo só aparece sem dominante. Precisa de dois alelos recessivos (aa).'}},
+  {id:13,type:'quiz',tema:'vocab',dif:'facil',text:'Na escrita dos genótipos, a letra maiúscula representa:',
+   options:['O alelo dominante','O alelo recessivo','O cromossomo','O gene do pai'],
+   correct:0,xp:10,tip:'A = dominante (maiúscula). a = recessivo (minúscula).',
+   feedback:{ok:'Correto! Letra maiúscula = alelo dominante.',err:'Em genética: maiúscula (A) = dominante; minúscula (a) = recessivo.'}},
+  {id:14,type:'quiz',tema:'vocab',dif:'medio',text:'Um indivíduo com dois alelos iguais (AA ou aa) é chamado de:',
+   options:['Homozigoto','Heterozigoto','Híbrido','Dominante'],
+   correct:0,xp:15,tip:'Homo = igual. Dois alelos iguais = homozigoto!',
+   feedback:{ok:'Correto! Homozigoto tem dois alelos iguais. Homo = igual em grego.',err:'Dois alelos iguais (AA ou aa) = homozigoto. Homo = igual.'}},
+  {id:15,type:'quiz',tema:'vocab',dif:'medio',text:'Um indivíduo com dois alelos diferentes (Aa) é chamado de:',
+   options:['Heterozigoto','Homozigoto','Recessivo','Puro'],
+   correct:0,xp:15,tip:'Hetero = diferente. Dois alelos diferentes = heterozigoto!',
+   feedback:{ok:'Isso! Heterozigoto (Aa) tem alelos diferentes. Hetero = diferente.',err:'Dois alelos diferentes (Aa) = heterozigoto. Hetero = diferente.'}},
+  {id:16,type:'quiz',tema:'vocab',dif:'medio',text:'A aparência visível de um ser vivo (ex: cor dos olhos) se chama:',
+   options:['Fenótipo','Genótipo','Alelo','Loco'],
+   correct:0,xp:15,tip:'Feno = aparência. O que você enxerga é o fenótipo!',
+   feedback:{ok:'Exato! Fenótipo é a característica observável.',err:'Fenótipo é o que aparece visivelmente: olhos azuis, cabelo liso, pele clara.'}},
+  {id:17,type:'quiz',tema:'vocab',dif:'medio',text:'A composição genética de um ser vivo (ex: AA, Aa ou aa) se chama:',
+   options:['Genótipo','Fenótipo','Alelo','Mutação'],
+   correct:0,xp:15,tip:'Geno = genes. O genótipo é a "fórmula" dos alelos!',
+   feedback:{ok:'Correto! O genótipo é a combinação de alelos do organismo.',err:'Genótipo é a combinação de alelos (AA, Aa ou aa) — o código interno.'}},
+  {id:18,type:'quiz',tema:'vocab',dif:'medio',text:'Se uma doença genética é recessiva, ela se manifesta quando o indivíduo possui:',
+   options:['Dois alelos recessivos (aa)','Apenas um alelo dominante','Qualquer combinação','Só afeta homens'],
+   correct:0,xp:15,tip:'Recessiva = precisa de dois alelos iguais (aa) para aparecer!',
+   feedback:{ok:'Correto! Doença recessiva só aparece com genótipo aa.',err:'Doença recessiva só se manifesta com aa. Com um alelo dominante, a pessoa é portadora, não doente.'}},
+  {id:19,type:'quiz',tema:'vocab',dif:'medio',text:'Qual a diferença entre um gene e um alelo?',
+   options:['Gene é o trecho do DNA; alelo é uma forma específica desse gene','São a mesma coisa','Alelo é o DNA; gene é a forma específica','Gene determina cor; alelo determina tamanho'],
+   correct:0,xp:15,tip:'O gene é o "lugar"; o alelo é a "versão" que ocupa esse lugar!',
+   feedback:{ok:'Exato! Gene = trecho de DNA para uma característica. Alelo = versão desse gene.',err:'Gene = trecho do DNA. Alelo = versão específica desse gene.'}},
+  {id:20,type:'quiz',tema:'vocab',dif:'medio',text:'Dois pais de olho castanho têm filho de olho azul. O que isso indica?',
+   options:['Os dois pais são Aa (heterozigotos)','Os dois pais são AA','Um é AA e outro é aa','É impossível acontecer'],
+   correct:0,xp:15,tip:'Se o filho tem olhos azuis (aa), recebeu "a" de cada pai!',
+   feedback:{ok:'Exato! Para ter filho aa, cada pai precisou passar um alelo "a". Logo, ambos são Aa.',err:'Filho azul (aa) recebeu um "a" de cada pai. Portanto, ambos os pais são Aa.'}},
+  {id:21,type:'quiz',tema:'vocab',dif:'dificil',text:'O que é um heredograma (pedigree)?',
+   options:['Diagrama que mostra herança numa família','Gráfico de distribuição de alelos','Diagrama da estrutura do DNA','Tabela comparando espécies'],
+   correct:0,xp:18,tip:'Heredograma = "hereditário" + "diagrama". Mostra quem herdou o quê!',
+   feedback:{ok:'Correto! O heredograma mostra como características são herdadas numa família.',err:'Heredograma (pedigree) mostra relações de parentesco e transmissão de características.'}},
+  {id:22,type:'quiz',tema:'vocab',dif:'dificil',text:'Qual o nome do quadro usado para prever resultados de cruzamentos genéticos?',
+   options:['Quadro de Punnett','Quadro de Mendel','Quadro de Darwin','Quadro de Alelos'],
+   correct:0,xp:15,tip:'Foi criado pelo geneticista britânico Reginald Punnett!',
+   feedback:{ok:'Correto! O Quadro de Punnett, criado por Reginald Punnett, prevê cruzamentos.',err:'Chama-se Quadro de Punnett, em homenagem ao geneticista que o criou.'}},
+  // 1ª LEI
+  {id:23,type:'quiz',tema:'lei1',dif:'facil',text:'Mendel cruzou plantas de flor roxa (VV) com plantas de flor branca (vv). Como ficaram os filhos?',
+   options:['Todos com flor roxa','Todos com flor branca','Metade roxa, metade branca','Flores rosas'],
+   correct:0,xp:10,tip:'A cor roxa (V) é dominante sobre a branca (v)!',
+   feedback:{ok:'Isso! Todos os filhos são Vv e têm flor roxa — roxo é dominante.',err:'V (roxo) é dominante. Todos os filhos Vv têm flor roxa. O branco ficou "escondido".'}},
+  {id:24,type:'quiz',tema:'lei1',dif:'facil',text:'Por que uma característica pode "sumir" nos filhos e "reaparecer" nos netos?',
+   options:['Fica escondida no heterozigoto','Desaparece do DNA','Muta nos netos','Só aparece em um sexo'],
+   correct:0,xp:10,tip:'O alelo recessivo fica "escondido" atrás do dominante!',
+   feedback:{ok:'Isso! No heterozigoto (Aa), o recessivo existe mas não aparece. Só reaparece em aa.',err:'A característica fica escondida no heterozigoto (Aa). Quando dois Aa se cruzam, pode aparecer aa.'}},
+  {id:25,type:'quiz',tema:'lei1',dif:'facil',text:'Se um alelo é dominante, quantos são necessários para a característica aparecer?',
+   options:['Apenas 1','Exatamente 2','Nenhum','Depende do indivíduo'],
+   correct:0,xp:10,tip:'Basta um! Por isso ele é "dominante".',
+   feedback:{ok:'Isso! Basta um alelo dominante para a característica aparecer.',err:'Um só alelo dominante já basta. Por isso é chamado de dominante!'}},
+  {id:26,type:'quiz',tema:'lei1',dif:'facil',text:'Se um alelo é recessivo, quantos são necessários para a característica aparecer?',
+   options:['Dois (um de cada pai)','Apenas um','Nenhum','Três'],
+   correct:0,xp:10,tip:'Precisa de dois — um do pai e um da mãe!',
+   feedback:{ok:'Correto! O recessivo só aparece com dois alelos iguais (aa).',err:'O recessivo precisa de dois alelos iguais (aa) para aparecer.'}},
+  {id:27,type:'quiz',tema:'lei1',dif:'facil',text:'Um indivíduo com genótipo Bb (B=castanho, b=azul) terá olhos:',
+   options:['Castanhos','Azuis','Verdes','Não é possível saber'],
+   correct:0,xp:10,tip:'B é dominante — basta um B para os olhos serem castanhos!',
+   feedback:{ok:'Correto! B (castanho) é dominante. Com Bb, os olhos são castanhos.',err:'B (castanho) é dominante. Com Bb, o alelo B se manifesta → olhos castanhos.'}},
+  {id:28,type:'quiz',tema:'lei1',dif:'medio',text:'Qual é o nome da 1ª Lei de Mendel?',
+   options:['Lei da Segregação','Lei da Mistura','Lei da Dominância Total','Lei do Cruzamento'],
+   correct:0,xp:15,tip:'Os alelos se separam (segregam) para formar os gametas!',
+   feedback:{ok:'Exato! A 1ª Lei é a Lei da Segregação — os alelos se separam na formação dos gametas.',err:'A 1ª Lei chama-se Lei da Segregação. Os dois alelos de um par se separam ao formar gametas.'}},
+  {id:29,type:'quiz',tema:'lei1',dif:'medio',text:'No cruzamento Aa × Aa, qual a proporção de filhos com fenótipo dominante?',
+   options:['3/4 (75%)','1/4 (25%)','1/2 (50%)','Todos (100%)'],
+   correct:0,xp:15,tip:'AA e Aa mostram o fenótipo dominante. 1+2 = 3 em 4!',
+   feedback:{ok:'Correto! AA e Aa (3 em 4) mostram o dominante. Só aa (1 em 4) mostra o recessivo.',err:'Aa × Aa: 1AA + 2Aa + 1aa. AA e Aa = 3 mostram o dominante. 3/4 = 75%.'}},
+  {id:30,type:'quiz',tema:'lei1',dif:'medio',text:'Se pai é AA e mãe é aa, como será o genótipo de TODOS os filhos?',
+   options:['Aa','AA','aa','50% AA e 50% aa'],
+   correct:0,xp:15,tip:'AA só doa A, e aa só doa a. Todos recebem um de cada!',
+   feedback:{ok:'Isso! Todos os filhos serão Aa — heterozigotos com fenótipo dominante.',err:'AA só produz gametas A; aa só produz gametas a. Cada filho recebe A + a = Aa.'}},
+  {id:31,type:'quiz',tema:'lei1',dif:'medio',text:'No cruzamento Aa × aa, qual a proporção esperada?',
+   options:['1/2 Aa e 1/2 aa','Todos Aa','Todos aa','3/4 Aa e 1/4 aa'],
+   correct:0,xp:15,tip:'Este é o testcross! Aa doa A ou a; aa só doa a.',
+   feedback:{ok:'Correto! Aa × aa: Aa e aa em partes iguais (1:1).',err:'Aa doa A ou a (50% cada); aa só doa a. Resultado: 1 Aa : 1 aa.'}},
+  {id:32,type:'quiz',tema:'lei1',dif:'medio',text:'No cruzamento-teste (testcross), com quem se cruza o indivíduo de genótipo desconhecido?',
+   options:['Homozigoto recessivo (aa)','Homozigoto dominante (AA)','Outro heterozigoto (Aa)','Qualquer indivíduo'],
+   correct:0,xp:15,tip:'Cruzando com aa, os filhos "revelam" o genótipo desconhecido!',
+   feedback:{ok:'Correto! O testcross usa homozigoto recessivo (aa) para revelar o genótipo.',err:'No testcross cruza-se com aa. Se aparecer filho recessivo, o pai era Aa; se todos dominantes, era AA.'}},
+  {id:33,type:'quiz',tema:'lei1',dif:'medio',text:'Qual a probabilidade de um casal Aa × Aa ter um filho homozigoto recessivo (aa)?',
+   options:['25%','50%','75%','100%'],
+   correct:0,xp:15,tip:'Aa × Aa: 1AA, 2Aa, 1aa. Um de cada quatro = 25%!',
+   feedback:{ok:'Correto! No cruzamento Aa × Aa, 1 em 4 filhos (25%) é aa.',err:'Aa × Aa produz: 1AA, 2Aa, 1aa. A chance de ser aa é 1/4 = 25%.'}},
+  {id:34,type:'quiz',tema:'lei1',dif:'dificil',text:'Em ervilhas, semente lisa (L) é dominante sobre rugosa (l). Cruzando LL × ll na F1 e depois F1 × F1 na F2, a proporção na F2 é:',
+   options:['3 lisas : 1 rugosa','1 lisa : 1 rugosa','Todas lisas','Todas rugosas'],
+   correct:0,xp:20,tip:'F1 = todos Ll (lisos). F1 × F1 → proporção clássica 3:1!',
+   feedback:{ok:'Perfeito! F1 = todos Ll (lisos). Cruzando Ll × Ll: 1LL, 2Ll, 1ll = 3 lisas : 1 rugosa.',err:'F1 = Ll (todos lisos). Cruzando Ll × Ll: 1LL+2Ll+1ll = 3 lisas para 1 rugosa.'}},
+  {id:35,type:'quiz',tema:'lei1',dif:'dificil',text:'Se um indivíduo apresenta uma característica recessiva, qual é seu genótipo?',
+   options:['Homozigoto recessivo (aa)','Heterozigoto (Aa)','Homozigoto dominante (AA)','Pode ser qualquer um'],
+   correct:0,xp:18,tip:'Recessivo só aparece com aa. Se aparece, só pode ser aa!',
+   feedback:{ok:'Exato! Característica recessiva exige dois alelos recessivos (aa).',err:'Característica recessiva só aparece com aa. O genótipo é obrigatoriamente aa.'}},
+  // 2ª LEI
+  {id:36,type:'quiz',tema:'lei2',dif:'facil',text:'A 2ª Lei de Mendel diz que características diferentes são herdadas de forma:',
+   options:['Independente uma da outra','Sempre juntas','Sempre separadas','Alternada entre gerações'],
+   correct:0,xp:10,tip:'A cor da semente não "arrasta" a textura — são independentes!',
+   feedback:{ok:'Correto! Características diferentes se distribuem de forma independente.',err:'A 2ª Lei: herança de uma característica não afeta outra. São independentes!'}},
+  {id:37,type:'quiz',tema:'lei2',dif:'facil',text:'Qual a principal diferença entre a 1ª e a 2ª Lei de Mendel?',
+   options:['A 1ª trata de uma característica; a 2ª trata de duas ou mais','A 1ª trata de duas; a 2ª de uma','A 1ª é sobre dominância; a 2ª sobre recessividade','Não há diferença'],
+   correct:0,xp:10,tip:'1ª Lei = 1 par. 2ª Lei = 2 pares ou mais!',
+   feedback:{ok:'Exato! 1ª Lei = um par de alelos. 2ª Lei = dois ou mais pares ao mesmo tempo.',err:'1ª Lei (um par de características); 2ª Lei (dois ou mais pares simultaneamente).'}},
+  {id:38,type:'quiz',tema:'lei2',dif:'facil',text:'Para a 2ª Lei valer, os genes precisam estar em:',
+   options:['Cromossomos diferentes','O mesmo cromossomo','O mesmo alelo','A mesma célula'],
+   correct:0,xp:10,tip:'Genes no mesmo cromossomo ficam "presos" juntos — a 2ª Lei não vale para eles!',
+   feedback:{ok:'Exato! A 2ª Lei vale apenas para genes em cromossomos diferentes.',err:'A 2ª Lei só funciona para genes em cromossomos diferentes. Se ligados, não se separam independentemente.'}},
+  {id:39,type:'quiz',tema:'lei2',dif:'medio',text:'Mendel cruzou ervilhas amarelas-lisas com verdes-rugosas. Os filhos eram todos amarelo-lisos. Cruzando esses filhos entre si, quantos tipos de fenótipo surgiram?',
+   options:['4 tipos','2 tipos','1 tipo','8 tipos'],
+   correct:0,xp:18,tip:'Amarelo-liso, amarelo-rugoso, verde-liso, verde-rugoso — 4 fenótipos!',
+   feedback:{ok:'Isso! O diíbrido produz 4 fenótipos na proporção 9:3:3:1.',err:'Cruzamento de diíbridos (AaBb × AaBb) produz 4 fenótipos: proporção 9:3:3:1.'}},
+  {id:40,type:'quiz',tema:'lei2',dif:'medio',text:'Quantos tipos de gametas diferentes um indivíduo AaBb pode produzir?',
+   options:['4','1','2','8'],
+   correct:0,xp:18,tip:'AB, Ab, aB, ab — quatro combinações possíveis!',
+   feedback:{ok:'Correto! AaBb produz 4 tipos de gametas: AB, Ab, aB e ab.',err:'AaBb produz 4 gametas: AB, Ab, aB e ab. Cada par se combina com o outro.'}},
+  {id:41,type:'quiz',tema:'lei2',dif:'dificil',text:'Em ervilhas, A=amarela (dom.) e B=lisa (dom.). Em AaBb × AaBb, qual a proporção de sementes amarelas e lisas?',
+   options:['9/16','3/16','1/16','12/16'],
+   correct:0,xp:20,tip:'9:3:3:1 é a proporção clássica. Amarela-lisa (A_B_) = 9/16!',
+   feedback:{ok:'Exato! Amarela-lisa (A_B_) = 9/16 no cruzamento diíbrido.',err:'No cruzamento AaBb × AaBb, proporção 9:3:3:1. Amarela-lisa = 9/16.'}},
+  {id:42,type:'quiz',tema:'lei2',dif:'dificil',text:'No mesmo cruzamento AaBb × AaBb, qual a proporção de sementes verdes e rugosas?',
+   options:['1/16','3/16','9/16','4/16'],
+   correct:0,xp:20,tip:'Verde-rugosa = aabb. Só 1 em 16 combinações dá aabb!',
+   feedback:{ok:'Correto! Verde-rugosa (aabb) = 1/16.',err:'Verde-rugosa exige aabb (dois pares recessivos) = 1/16.'}},
+  // PUNNETT
+  {id:43,type:'punnett',tema:'punnett',dif:'facil',parentA:'AA',parentB:'aa',
+   answers:[['Aa','Aa'],['Aa','Aa']],headerRow:['A','A'],headerCol:['a','a'],xp:15,
+   tip:'AA só tem alelo A. aa só tem alelo a. Todo filho recebe um de cada!',
+   feedback:{ok:'Correto! Todos os filhos são Aa — heterozigotos com fenótipo dominante.',err:'AA só doa A; aa só doa a. Cada filho recebe A+a = Aa. Todas as 4 células são Aa!'}},
+  {id:44,type:'punnett',tema:'punnett',dif:'facil',parentA:'Aa',parentB:'Aa',
+   answers:[['AA','Aa'],['Aa','aa']],headerRow:['A','a'],headerCol:['A','a'],xp:20,
+   tip:'Combine o alelo de cada coluna (pai) com o alelo de cada linha (mãe).',
+   feedback:{ok:'Perfeito! Resultado: AA, Aa, Aa, aa → 3 dominantes : 1 recessivo.',err:'Célula [0][0]=A+A=AA; [0][1]=a+A=Aa; [1][0]=A+a=Aa; [1][1]=a+a=aa.'}},
+  {id:45,type:'punnett',tema:'punnett',dif:'facil',parentA:'AA',parentB:'Aa',
+   answers:[['AA','Aa'],['AA','Aa']],headerRow:['A','A'],headerCol:['A','a'],xp:15,
+   tip:'AA só tem A. Aa tem A e a. Combine cada par!',
+   feedback:{ok:'Perfeito! AA e Aa — todos com fenótipo dominante.',err:'AA doa apenas A. Aa doa A ou a. Resultados: AA, Aa, AA, Aa. Todos dominantes!'}},
+  {id:46,type:'punnett',tema:'punnett',dif:'medio',parentA:'Aa',parentB:'aa',
+   answers:[['Aa','aa'],['Aa','aa']],headerRow:['A','a'],headerCol:['a','a'],xp:20,
+   tip:'Este é o testcross clássico! Aa doa A ou a; aa só doa a.',
+   feedback:{ok:'Correto! Testcross: 1 Aa (dominante) : 1 aa (recessivo) = proporção 1:1.',err:'Aa doa A ou a. aa só doa a. Resultados: Aa, aa, Aa, aa. 50% dominante, 50% recessivo.'}},
+  {id:47,type:'punnett',tema:'punnett',dif:'medio',parentA:'Bb',parentB:'Bb',
+   answers:[['BB','Bb'],['Bb','bb']],headerRow:['B','b'],headerCol:['B','b'],xp:20,
+   tip:'Igual ao cruzamento Aa × Aa — mesmo raciocínio, letras diferentes!',
+   feedback:{ok:'Perfeito! BB, Bb, Bb, bb → 3 dominantes : 1 recessivo.',err:'Cruzamento Bb × Bb: 1BB, 2Bb, 1bb — igual ao Aa × Aa.'}},
+  {id:48,type:'punnett',tema:'punnett',dif:'medio',parentA:'Rr',parentB:'rr',
+   answers:[['Rr','rr'],['Rr','rr']],headerRow:['R','r'],headerCol:['r','r'],xp:18,
+   tip:'Testcross clássico de Mendel!',
+   feedback:{ok:'Correto! 2 Rr (dominante) e 2 rr (recessivo) — proporção 1:1.',err:'Rr doa R ou r; rr só doa r. Resultados: Rr, rr, Rr, rr. 50% dominante, 50% recessivo.'}},
+  {id:49,type:'punnett',tema:'punnett',dif:'dificil',parentA:'Ll',parentB:'Ll',
+   answers:[['LL','Ll'],['Ll','ll']],headerRow:['L','l'],headerCol:['L','l'],xp:25,
+   tip:'L=liso (dominante), l=rugoso (recessivo). Rugosa só aparece em ll!',
+   feedback:{ok:'Excelente! 1LL, 2Ll, 1ll → 3 sementes lisas : 1 rugosa.',err:'Resultado: LL, Ll, Ll, ll. Apenas ll é rugosa = 1 de cada 4 (25%).'}},
+  // Novos Punnetts — contexto temático enriquecido
+  {id:55,type:'punnett',tema:'lei1',dif:'facil',parentA:'Vv',parentB:'vv',
+   answers:[['Vv','vv'],['Vv','vv']],headerRow:['V','v'],headerCol:['v','v'],xp:18,
+   tip:'V=roxo (dominante), v=branco (recessivo). Vv doa V ou v; vv só doa v!',
+   feedback:{ok:'Correto! 2 Vv (roxas) e 2 vv (brancas) — proporção 1:1, testcross.',err:'Vv doa V ou v (50% cada). vv só doa v. Resultados: Vv, vv, Vv, vv.'}},
+  {id:56,type:'punnett',tema:'lei1',dif:'facil',parentA:'VV',parentB:'Vv',
+   answers:[['VV','Vv'],['VV','Vv']],headerRow:['V','V'],headerCol:['V','v'],xp:15,
+   tip:'VV só doa V. Vv doa V ou v. Todos os filhos terão pelo menos um V!',
+   feedback:{ok:'Ótimo! Metade VV e metade Vv — todos com flor roxa.',err:'VV doa V+V; Vv doa V ou v. Resultados: VV, Vv, VV, Vv. Todos roxos!'}},
+  {id:57,type:'punnett',tema:'lei1',dif:'medio',parentA:'Cc',parentB:'Cc',
+   answers:[['CC','Cc'],['Cc','cc']],headerRow:['C','c'],headerCol:['C','c'],xp:20,
+   tip:'C=cabelo cacheado (dom.), c=liso (rec.). Qual a chance de cabelo liso?',
+   feedback:{ok:'Perfeito! 1CC, 2Cc, 1cc → 75% cacheado, 25% liso.',err:'Cc × Cc: CC, Cc, Cc, cc. Apenas cc tem cabelo liso = 25%.'}},
+  {id:58,type:'punnett',tema:'lei1',dif:'medio',parentA:'Tt',parentB:'tt',
+   answers:[['Tt','tt'],['Tt','tt']],headerRow:['T','t'],headerCol:['t','t'],xp:18,
+   tip:'T=alto (dom.), t=baixo (rec.). Tt × tt é o testcross de altura!',
+   feedback:{ok:'Correto! 50% Tt (altos) e 50% tt (baixos).',err:'Tt doa T ou t. tt só doa t. Resultados: Tt, tt, Tt, tt. Metade alto, metade baixo.'}},
+  {id:59,type:'punnett',tema:'vocab',dif:'facil',parentA:'Aa',parentB:'AA',
+   answers:[['AA','Aa'],['AA','Aa']],headerRow:['A','a'],headerCol:['A','A'],xp:15,
+   tip:'AA só doa A. Aa doa A ou a. Todos os filhos terão pelo menos um A!',
+   feedback:{ok:'Perfeito! Metade AA (homozigoto dom.) e metade Aa (heterozigoto) — todos dominantes.',err:'AA doa A; Aa doa A ou a. Resultados: AA, Aa, AA, Aa. Todos mostram o fenótipo dominante!'}},
+  {id:60,type:'punnett',tema:'vocab',dif:'medio',parentA:'Bb',parentB:'bb',
+   answers:[['Bb','bb'],['Bb','bb']],headerRow:['B','b'],headerCol:['b','b'],xp:18,
+   tip:'Este é um testcross com B=olho castanho (dom.), b=azul (rec.).',
+   feedback:{ok:'Correto! 50% Bb (castanho) e 50% bb (azul) — proporção 1:1.',err:'Bb doa B ou b; bb só doa b. Resultados: Bb, bb, Bb, bb. Metade castanho, metade azul.'}},
+  {id:61,type:'punnett',tema:'lei1',dif:'dificil',parentA:'Ss',parentB:'Ss',
+   answers:[['SS','Ss'],['Ss','ss']],headerRow:['S','s'],headerCol:['S','s'],xp:22,
+   tip:'S=semente amarela (dom.), s=verde (rec.). Qual a proporção de verdes?',
+   feedback:{ok:'Excelente! 1SS, 2Ss, 1ss → apenas ss (1/4) são verdes.',err:'Ss × Ss: SS, Ss, Ss, ss. Somente ss é verde = 25%.'}},
+  {id:62,type:'punnett',tema:'lei2',dif:'dificil',parentA:'Aa',parentB:'Aa',
+   answers:[['AA','Aa'],['Aa','aa']],headerRow:['A','a'],headerCol:['A','a'],xp:22,
+   tip:'Mesmo cruzamento, agora pense: quantos são homozigotos? Quantos heterozigotos?',
+   feedback:{ok:'Correto! Proporção genotípica: 1AA : 2Aa : 1aa. Fenotípica: 3:1.',err:'1 AA (homozigoto dom.) + 2 Aa (heterozigotos) + 1 aa (homozigoto rec.) = 3 dominantes : 1 recessivo.'}},
+  {id:63,type:'punnett',tema:'intro',dif:'facil',parentA:'Ee',parentB:'ee',
+   answers:[['Ee','ee'],['Ee','ee']],headerRow:['E','e'],headerCol:['e','e'],xp:15,
+   tip:'E=orelha destacada (dom.), e=junto (rec.). Testcross simples!',
+   feedback:{ok:'Ótimo! 50% Ee (orelha destacada) e 50% ee (junto) — testcross 1:1.',err:'Ee doa E ou e; ee só doa e. Metade dos filhos Ee (dominante) e metade ee (recessivo).'}},
+  // CROSSING
+  {id:50,type:'crossing',tema:'lei1',dif:'facil',
+   parentA:{geno:'VV',pheno:'Flor Roxa',emoji:'💜'},parentB:{geno:'vv',pheno:'Flor Branca',emoji:'🤍'},
+   offspring:[{geno:'Vv',pheno:'Roxa',emoji:'💜'},{geno:'Vv',pheno:'Roxa',emoji:'💜'},{geno:'Vv',pheno:'Roxa',emoji:'💜'},{geno:'Vv',pheno:'Roxa',emoji:'💜'}],
+   title:'Cruzamento: Flor Roxa × Branca (F1)',
+   lesson:'100% dos filhos são Vv — heterozigotos com flor roxa. O branco "sumiu" porque roxo é dominante!',xp:12},
+  {id:51,type:'crossing',tema:'lei1',dif:'medio',
+   parentA:{geno:'Vv',pheno:'Flor Roxa',emoji:'💜'},parentB:{geno:'Vv',pheno:'Flor Roxa',emoji:'💜'},
+   offspring:[{geno:'VV',pheno:'Roxa',emoji:'💜'},{geno:'Vv',pheno:'Roxa',emoji:'💜'},{geno:'Vv',pheno:'Roxa',emoji:'💜'},{geno:'vv',pheno:'Branca',emoji:'🤍'}],
+   title:'Cruzamento: F1 × F1 (Geração F2)',
+   lesson:'O branco reaparece! 3 de cada 4 filhos são roxos e 1 é branco — proporção 3:1 de Mendel.',xp:15},
+  {id:52,type:'crossing',tema:'lei1',dif:'facil',
+   parentA:{geno:'LL',pheno:'Lisa',emoji:'🟢'},parentB:{geno:'ll',pheno:'Rugosa',emoji:'🟤'},
+   offspring:[{geno:'Ll',pheno:'Lisa',emoji:'🟢'},{geno:'Ll',pheno:'Lisa',emoji:'🟢'},{geno:'Ll',pheno:'Lisa',emoji:'🟢'},{geno:'Ll',pheno:'Lisa',emoji:'🟢'}],
+   title:'Cruzamento: Semente Lisa × Rugosa',
+   lesson:'100% dos filhos são Ll (lisos). Lisa (L) é dominante sobre rugosa (l)!',xp:12},
+  {id:53,type:'crossing',tema:'lei2',dif:'medio',
+   parentA:{geno:'AaBb',pheno:'Amarela-Lisa',emoji:'🟡'},parentB:{geno:'aabb',pheno:'Verde-Rugosa',emoji:'🟢'},
+   offspring:[{geno:'AaBb',pheno:'Amar-Lisa',emoji:'🟡'},{geno:'Aabb',pheno:'Amar-Rug',emoji:'🟠'},{geno:'aaBb',pheno:'Verde-Lisa',emoji:'💚'},{geno:'aabb',pheno:'Verde-Rug',emoji:'🟢'}],
+   title:'Diíbrido: Testcross (AaBb × aabb)',
+   lesson:'4 tipos de filhos em partes iguais! Prova que cor e textura das ervilhas são herdadas de forma independente.',xp:18},
+  {id:54,type:'crossing',tema:'lei1',dif:'medio',
+   parentA:{geno:'Aa',pheno:'Dominante',emoji:'🌸'},parentB:{geno:'aa',pheno:'Recessivo',emoji:'🌼'},
+   offspring:[{geno:'Aa',pheno:'Dominante',emoji:'🌸'},{geno:'aa',pheno:'Recessivo',emoji:'🌼'},{geno:'Aa',pheno:'Dominante',emoji:'🌸'},{geno:'aa',pheno:'Recessivo',emoji:'🌼'}],
+   title:'Testcross: Aa × aa',
+   lesson:'Resultado 1:1 — metade dominante, metade recessiva. O testcross revela o genótipo desconhecido!',xp:15},
+];
+
+/* ══════ ESTADO ══════ */
+const filters={tema:'todos',dif:'todos'};
+let selectedMode='misto';
+let G={};
+let _glossaryFrom='screen-intro';
+let _reviewFrom='screen-result';
+
+function resetG(){
+  G={queueIndex:0,queue:[],score:0,correct:0,wrong:0,xp:0,
+     answered:false,timerVal:25,timerInt:null,
+     pFilled:[[null,null],[null,null]],pSel:null,phCB:null,
+     streak:0,maxStreak:0,
+     history:[],
+     errorQueue:[],
+     timerEnabled:true,
+     surveyMode:false,
+     hideDiff:false,
+  };
+}
+
+/* ══════ HELPERS ══════ */
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function toast(msg,dur=2200){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur);}
+function updateHUD(){
+  const tot=G.queue.length;
+  document.getElementById('hud-fill').style.width=(tot?G.queueIndex/tot*100:0)+'%';
+  document.getElementById('hud-txt').textContent=G.queueIndex+'/'+tot;
+  document.getElementById('hud-score').textContent='⭐ '+G.score;
+  document.getElementById('hud-xp').textContent=G.xp+' XP';
+  // Streak
+  const sh=document.getElementById('hud-streak');
+  const sc=document.getElementById('streak-count');
+  if(G.streak>=3){sh.classList.add('show');sc.textContent=G.streak;}else sh.classList.remove('show');
+}
+function showTimer(show){document.getElementById('timer-wrap').style.visibility=show?'visible':'hidden';}
+
+/* ══════ STREAK ══════ */
+function showStreakPopup(n){
+  sfx.streak();
+  const p=document.getElementById('streak-popup');
+  p.textContent=`🔥 ${n} seguidas!`;p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'),1800);
+}
+
+/* ══════ FILTROS ══════ */
+function setFilter(type,el){
+  document.getElementById('filter-'+type).querySelectorAll('.fchip').forEach(c=>c.classList.remove('active','active-gold','active-purple'));
+  const val=el.dataset.val;
+  el.classList.add(type==='dif'?(val==='facil'?'active':val==='medio'?'active-gold':val==='dificil'?'active-purple':'active'):'active');
+  filters[type]=val;sfx.click();updateCounts();
+}
+function setMode(el){
+  document.querySelectorAll('.mode-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');selectedMode=el.dataset.mode;sfx.click();updateCounts();
+}
+function filteredBank(){
+  // Deduplicação por texto: remove perguntas com texto muito parecido
+  const seen=new Set();
+  return QB.filter(q=>{
+    const tOk=filters.tema==='todos'||q.tema===filters.tema;
+    const dOk=filters.dif==='todos'||q.dif===filters.dif;
+    const mOk=selectedMode==='misto'||q.type===selectedMode;
+    if(!tOk||!dOk||!mOk)return false;
+    // Dedup por primeiras 30 chars do texto
+    const key=(q.text||q.title||'').substring(0,30).toLowerCase();
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
+}
+function updateCounts(){
+  const bank=filteredBank();
+  ['misto','quiz','punnett','crossing'].forEach(m=>{
+    const cnt=m==='misto'?bank.length:bank.filter(q=>q.type===m).length;
+    document.getElementById('cnt-'+m).textContent=cnt?cnt+'q':'0q';
+  });
+  document.getElementById('btn-play').disabled=bank.length===0;
+}
+updateCounts();
+
+/* ══════ TIMER ══════ */
+function startTimer(sec,onEnd){
+  stopTimer();G.timerVal=sec;
+  const arc=document.getElementById('t-arc'),num=document.getElementById('t-num');
+  const C=100.53;arc.style.stroke='var(--green)';
+  function tick(){
+    const p=G.timerVal/sec;arc.style.strokeDashoffset=C*(1-p);num.textContent=G.timerVal;
+    if(p<0.4)arc.style.stroke='var(--gold)';if(p<0.2)arc.style.stroke='var(--red)';
+    if(G.timerVal<=0){stopTimer();onEnd();return;}sfx.tick();G.timerVal--;
+  }
+  tick();G.timerInt=setInterval(tick,1000);
+}
+function stopTimer(){if(G.timerInt){clearInterval(G.timerInt);G.timerInt=null;}}
+
+/* ══════ START GAME ══════ */
+function startGame(){
+  sfx.click();resetG();
+  _lastTema='';
+  let bank=[...filteredBank()];
+  if(!bank.length){toast('⚠️ Nenhuma questão para esses filtros!');return;}
+
+  // Aplica configurações do professor
+  const tcfg=getTeacherCfg();
+  if(tcfg.onlyEasy) bank=bank.filter(q=>q.dif==='facil'||q.type==='crossing');
+  if(!bank.length){toast('⚠️ Sem questões fáceis neste filtro!');return;}
+
+  const rng=createRNG(makeSeed());
+  bank=fisherYates(bank,rng);
+  const total=Math.min(parseInt(document.getElementById('qcount-sel').value),bank.length);
+  G.queue=bank.slice(0,total);
+  G.timerEnabled=parseInt(document.getElementById('timer-sel').value)===1 && !tcfg.noTimer;
+  G.surveyMode=tcfg.survey;
+  G.hideDiff=tcfg.hideDiff;
+
+  document.getElementById('hud').style.display='flex';
+  updateHUD();
+  showPhase(G.queue[0].tema,()=>dispatchStep());
+}
+
+/* ══════ PHASE ══════ */
+const PHASE_INFO={
+  intro:{icon:'🌱',badge:'Introdução',title:'Introdução à Genética',desc:'Vamos começar do zero! Aqui você vai entender o que é genética, como os genes funcionam e por que você se parece com seus pais.'},
+  lei1:{icon:'⚗️',badge:'1ª Lei de Mendel',title:'Lei da Segregação',desc:'Mendel descobriu que cada ser vivo tem dois alelos por característica e eles se separam ao formar os gametas. Vamos ver como isso funciona!'},
+  lei2:{icon:'🔬',badge:'2ª Lei de Mendel',title:'Lei da Segregação Independente',desc:'Características diferentes são herdadas de forma independente! A cor e a textura da ervilha não "se arrastam" juntas.'},
+  punnett:{icon:'⬜',badge:'Atividade Prática',title:'Quadro de Punnett',desc:'Agora você vai montar os quadros! Selecione os alelos e preencha as células para prever os tipos de filhos possíveis.'},
+  vocab:{icon:'📖',badge:'Vocabulário',title:'Vocabulário de Genética',desc:'Toda ciência tem seu idioma! Vamos fixar os termos essenciais que você precisa saber: gene, alelo, fenótipo, genótipo e muito mais.'},
+};
+let _lastTema='';
+function showPhase(tema,cb){
+  stopTimer();
+  if(tema===_lastTema){cb();return;}
+  _lastTema=tema;G.phCB=cb;
+  const info=PHASE_INFO[tema]||PHASE_INFO.intro;
+  document.getElementById('ph-icon').textContent=info.icon;
+  document.getElementById('ph-badge').textContent=info.badge;
+  document.getElementById('ph-title').textContent=info.title;
+  document.getElementById('ph-desc').textContent=info.desc;
+  showScreen('screen-phase');sfx.phase();
+}
+function beginPhase(){sfx.click();if(G.phCB){const cb=G.phCB;G.phCB=null;cb();}}
+
+/* ══════ DISPATCH ══════ */
+function dispatchStep(){
+  if(G.queueIndex>=G.queue.length){goToRanking();return;}
+  updateHUD();
+  const q=G.queue[G.queueIndex];
+  const prev=G.queue[G.queueIndex-1];
+  G.answered=false;
+  if(G.queueIndex>0&&prev&&prev.tema!==q.tema)showPhase(q.tema,()=>doDispatch(q));
+  else doDispatch(q);
+}
+function doDispatch(q){
+  if(q.type==='quiz')renderQuiz(q);
+  else if(q.type==='punnett')renderPunnett(q);
+  else renderCrossing(q);
+}
+function nextStep(){sfx.click();G.queueIndex++;dispatchStep();}
+
+/* ══════ QUIZ ══════ */
+function diffStars(d){return{facil:'🟢🟢⚪',medio:'🟡🟡🟡',dificil:'🔴🔴🔴'}[d]||'⚪⚪⚪';}
+function renderQuiz(q){
+  showScreen('screen-quiz');showTimer(G.timerEnabled);
+  document.getElementById('feedback-card').className='feedback-card';
+  document.getElementById('btn-next').className='btn-next';
+  const tagClass=q.tema==='punnett'?'gold':q.tema==='lei2'?'purple':'';
+  const tLabel={intro:'Introdução',lei1:'1ª Lei',lei2:'2ª Lei',punnett:'Punnett',vocab:'Vocabulário'}[q.tema]||q.tema;
+  const stars=G.hideDiff?'':diffStars(q.dif);
+  const opts=q.options.map((o,i)=>`<button class="opt-btn" onclick="answerQuiz(${i})" id="o${i}">${o}</button>`).join('');
+  document.getElementById('question-card').innerHTML=`
+    <div class="card-top"><div class="q-tag ${tagClass}">${tLabel}</div><span class="diff-stars" title="${q.dif}">${stars}</span></div>
+    <div class="card-body">
+      ${q.tip?`<div class="mendel-bubble"><span class="bubble-av">🧑‍🔬</span><span><b>Dica:</b> ${q.tip}</span></div>`:''}
+      <div class="q-text">${q.text}</div>
+      ${q.context?`<div class="q-context">📌 ${q.context}</div>`:''}
+      <div class="options-grid">${opts}</div>
+    </div>`;
+  if(G.timerEnabled) startTimer(25,()=>{if(!G.answered)expireQuiz(q);});
+}
+
+function recordHistory(q,yourIdx,ok){
+  G.history.push({q,yourAnswer:q.options?q.options[yourIdx]:null,ok});
+  if(!ok&&q.type==='quiz')G.errorQueue.push(q);
+}
+
+function answerQuiz(i){
+  if(G.answered)return;G.answered=true;stopTimer();
+  const bonus=G.timerEnabled?G.timerVal*4:0;
+  const q=G.queue[G.queueIndex];const ok=i===q.correct;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  document.getElementById('o'+i).classList.add(ok?'correct':'wrong');
+  if(!ok)document.getElementById('o'+q.correct).classList.add('reveal');
+  if(ok){
+    sfx.ok();
+    if(!G.surveyMode){const pts=80+bonus;G.score+=pts;toast('✅ +'+pts+' pontos!');}
+    else toast('✅ Correto!');
+    G.correct++;G.xp+=q.xp||12;
+    G.streak++;if(G.streak>G.maxStreak)G.maxStreak=G.streak;
+    if(G.streak>=3&&G.streak%3===0)showStreakPopup(G.streak);
+  } else {
+    sfx.err();G.wrong++;G.streak=0;
+  }
+  recordHistory(q,i,ok);
+  const fb=document.getElementById('feedback-card');
+  fb.className='feedback-card show '+(ok?'ok':'err');
+  fb.innerHTML=`<div class="fb-row"><span class="fb-icon">${ok?'✅':'❌'}</span><div class="fb-body"><div class="fb-label">${ok?'Correto!':'Que pena!'}</div><div class="fb-text">${ok?q.feedback.ok:q.feedback.err}</div></div></div>`;
+  document.getElementById('btn-next').className='btn-next show';
+  updateHUD();
+}
+function expireQuiz(q){
+  if(G.answered)return;G.answered=true;sfx.err();G.wrong++;G.streak=0;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  document.getElementById('o'+q.correct).classList.add('reveal');
+  const fb=document.getElementById('feedback-card');
+  fb.className='feedback-card show err';
+  fb.innerHTML=`<div class="fb-row"><span class="fb-icon">⏰</span><div class="fb-body"><div class="fb-label">Tempo esgotado!</div><div class="fb-text">${q.feedback.err}</div></div></div>`;
+  document.getElementById('btn-next').className='btn-next show';
+  recordHistory(q,-1,false);updateHUD();
+}
+
+/* ══════ PUNNETT ══════ */
+const RATIO_COLORS=['#1db954','#f5a623','#7c5cbf','#e8393a'];
+function punnettOptions(q){
+  // Guarda contra parentA/parentB inválidos
+  const pA=(q.parentA||'Aa').padEnd(2,'a');
+  const pB=(q.parentB||'Aa').padEnd(2,'a');
+  const [aA,aB]=[pA[0],pA[1]];
+  const [bA,bB]=[pB[0],pB[1]];
+  const base=[aA+bA,aA+bB,aB+bA,aB+bB];
+  // Normaliza: dominante primeiro (maiúscula antes de minúscula)
+  const norm=s=>{
+    if(s.length!==2)return s;
+    const [x,y]=s.split('');
+    // Se x é maiúscula e y é minúscula → já está certo
+    // Se x é minúscula e y é maiúscula → inverte
+    if(x===x.toLowerCase()&&y===y.toUpperCase())return y+x;
+    return s;
+  };
+  const unique=[...new Set(base.map(norm))];
+  const extras=['AA','Aa','aa','BB','Bb','bb','LL','Ll','ll','RR','Rr','rr','Vv','VV','vv'];
+  for(const e of extras){if(!unique.includes(e)&&unique.length<7)unique.push(e);}
+  // Embaralha com Math.random simples (apenas para ordem visual)
+  return unique.sort(()=>Math.random()-0.5).slice(0,6);
+}
+function allelesEq(v,e){
+  if(!v||!e)return false;
+  if(v===e)return true;
+  // Normaliza ambos (dominante primeiro) antes de comparar
+  const norm=s=>{
+    if(s.length!==2)return s;
+    const [x,y]=s.split('');
+    if(x===x.toLowerCase()&&y===y.toUpperCase())return y+x;
+    return s;
+  };
+  return norm(v)===norm(e);
+}
+function renderPunnett(q){
+  showScreen('screen-punnett');stopTimer();showTimer(false);
+  G.pFilled=[[null,null],[null,null]];G.pSel=null;G.answered=false;
+  document.getElementById('punnett-feedback').className='feedback-card';
+  document.getElementById('punnett-next').className='btn-next';
+  const opts=punnettOptions(q);
+  const chips=opts.map(a=>`<div class="achip" onclick="selAllele('${a}',this)">${a}</div>`).join('');
+  const cb=(r,c)=>`<td style="padding:0;background:transparent;border:none;"><button class="pc-btn" id="pc${r}${c}" onclick="fillCell(${r},${c})">·</button></td>`;
+  document.getElementById('punnett-card').innerHTML=`
+    <div class="punnett-top"><div class="punnett-tag">⬜ Quadro de Punnett</div></div>
+    <div class="punnett-body">
+      <div class="punnett-title">Monte o Quadro!</div>
+      <div class="punnett-desc">Cruzamento: <b>${q.parentA} × ${q.parentB}</b> — selecione um alelo e clique na célula.</div>
+      ${q.tip?`<div class="mendel-bubble"><span class="bubble-av">🧑‍🔬</span><span><b>Dica:</b> ${q.tip}</span></div>`:''}
+      <div class="parents-row">
+        <div class="parent-pill"><div class="parent-role">♂ Pai</div><div class="parent-alleles">${q.parentA}</div></div>
+        <div class="cross-x">×</div>
+        <div class="parent-pill"><div class="parent-role">♀ Mãe</div><div class="parent-alleles">${q.parentB}</div></div>
+      </div>
+      <div class="pt-wrap">
+        <table class="pt">
+          <tr><th class="et"></th><th>${q.headerRow[0]}</th><th>${q.headerRow[1]}</th></tr>
+          <tr><th>${q.headerCol[0]}</th>${cb(0,0)}${cb(0,1)}</tr>
+          <tr><th>${q.headerCol[1]}</th>${cb(1,0)}${cb(1,1)}</tr>
+        </table>
+      </div>
+      <div class="palette-label">Selecione um alelo:</div>
+      <div class="palette">${chips}</div>
+      <button class="btn-check" onclick="checkPunnett()">✅ Verificar!</button>
+      <div id="punnett-ratio"></div>
+    </div>`;
+}
+function selAllele(a,el){sfx.click();document.querySelectorAll('.achip').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');G.pSel=a;}
+function fillCell(r,c){if(!G.pSel||G.answered)return;sfx.click();G.pFilled[r][c]=G.pSel;const b=document.getElementById('pc'+r+c);b.textContent=G.pSel;b.classList.add('filled');}
+function checkPunnett(){
+  if(G.answered)return;
+  const q=G.queue[G.queueIndex];
+  if(!G.pFilled.every(row=>row.every(c=>c!==null))){toast('⚠️ Preencha todas as 4 células!');return;}
+  G.answered=true;let allOk=true;
+  const cells=[];
+  for(let r=0;r<2;r++)for(let c=0;c<2;c++){
+    const ok=allelesEq(G.pFilled[r][c],q.answers[r][c]);
+    const b=document.getElementById('pc'+r+c);
+    b.classList.add(ok?'correct-cell':'wrong-cell');b.disabled=true;
+    if(!ok){allOk=false;b.textContent=q.answers[r][c];}
+    cells.push(q.answers[r][c]);
+  }
+  if(allOk){
+    sfx.ok();
+    if(!G.surveyMode){G.score+=120;toast('🎉 +120 pontos — Quadro Correto!');}
+    else toast('🎉 Quadro Correto!');
+    G.correct++;G.xp+=(q.xp||20);
+    G.streak++;if(G.streak>G.maxStreak)G.maxStreak=G.streak;
+    if(G.streak>=3&&G.streak%3===0)showStreakPopup(G.streak);
+    // Animação de vitória nas células em sequência
+    const btns=['pc00','pc01','pc10','pc11'];
+    btns.forEach((id,i)=>setTimeout(()=>{
+      const el=document.getElementById(id);
+      if(el){el.classList.remove('victory');void el.offsetWidth;el.classList.add('victory');}
+    },i*120));
+  } else {
+    sfx.err();G.wrong++;G.streak=0;
+  }
+  recordHistory(q,-1,allOk);
+  showRatio(cells);
+  const fb=document.getElementById('punnett-feedback');
+  fb.className='feedback-card show '+(allOk?'ok':'err');
+  fb.innerHTML=`<div class="fb-row"><span class="fb-icon">${allOk?'✅':'❌'}</span><div class="fb-body"><div class="fb-label">${allOk?'Perfeito!':'Quase lá!'}</div><div class="fb-text">${allOk?q.feedback.ok:q.feedback.err}</div></div></div>`;
+  document.getElementById('punnett-next').className='btn-next show';updateHUD();
+}
+function showRatio(cells){
+  // Conta fenótipos: célula dominante = tem maiúscula; recessiva = tudo minúscula
+  const isDom=s=>s.split('').some(c=>c===c.toUpperCase()&&c!==c.toLowerCase());
+  const domCount=cells.filter(isDom).length;
+  const recCount=cells.length-domCount;
+  if(domCount===0||recCount===0){document.getElementById('punnett-ratio').innerHTML='';return;}
+  const total=cells.length;
+  const domPct=Math.round(domCount/total*100);
+  const recPct=100-domPct;
+  document.getElementById('punnett-ratio').innerHTML=`
+    <div class="ratio-bar">
+      <div class="ratio-label">📊 Proporção dos filhos</div>
+      <div class="ratio-track">
+        <div class="ratio-seg" style="width:${domPct}%;background:${RATIO_COLORS[0]}">${domPct}%</div>
+        <div class="ratio-seg" style="width:${recPct}%;background:${RATIO_COLORS[3]}">${recPct}%</div>
+      </div>
+      <div class="ratio-legend">
+        <div class="ratio-leg-item"><div class="ratio-dot" style="background:${RATIO_COLORS[0]}"></div>Fenótipo dominante: ${domCount}/4</div>
+        <div class="ratio-leg-item"><div class="ratio-dot" style="background:${RATIO_COLORS[3]}"></div>Fenótipo recessivo: ${recCount}/4</div>
+      </div>
+    </div>`;
+}
+
+/* ══════ CROSSING ══════ */
+function renderCrossing(q){
+  showScreen('screen-crossing');stopTimer();showTimer(false);G.answered=true;
+  const pollens=Array.from({length:4},(_,i)=>`<div class="pollen-dot" style="animation-delay:${i*0.3}s"></div>`).join('');
+  const off=q.offspring.map((o,i)=>`
+    <div class="offspring-card" style="animation-delay:${0.8+i*0.12}s">
+      <span class="offspring-emoji">${o.emoji}</span>
+      <div class="offspring-geno">${o.geno}</div>
+      <div class="offspring-pheno">${o.pheno}</div>
+    </div>`).join('');
+  document.getElementById('crossing-stage').innerHTML=`
+    <div class="cross-title">🌱 ${q.title}</div>
+    <div class="plant-row">
+      <div class="plant"><span class="plant-emoji">${q.parentA.emoji}</span><div class="plant-geno">${q.parentA.geno}</div><div class="plant-pheno">${q.parentA.pheno}</div></div>
+      <div class="cross-x2">×</div>
+      <div class="plant"><span class="plant-emoji" style="animation-delay:0.5s">${q.parentB.emoji}</span><div class="plant-geno">${q.parentB.geno}</div><div class="plant-pheno">${q.parentB.pheno}</div></div>
+    </div>
+    <div class="pollen-row">${pollens}</div>
+    <div class="lesson-box">💡 ${q.lesson}</div>
+    <div class="offspring-label">Descendência:</div>
+    <div class="offspring-grid">${off}</div>
+    <button class="btn-continue" onclick="nextStep()" style="width:100%">Continuar →</button>`;
+  sfx.phase();G.xp+=(q.xp||12);G.score+=40;
+  recordHistory(q,-1,true);updateHUD();
+}
+
+/* ══════ RANKING ══════ */
+function getR(){try{return JSON.parse(localStorage.getItem('mendel_lab_ranking')||'[]');}catch{return[];}}
+function saveR(l){try{localStorage.setItem('mendel_lab_ranking',JSON.stringify(l));}catch{}}
+function goToRanking(){
+  showScreen('screen-ranking');document.getElementById('hud').style.display='none';
+  document.getElementById('rank-save-area').innerHTML=`<div class="rank-form">
+    <input class="rank-input" id="player-name" placeholder="Seu nome..." maxlength="20">
+    <button class="btn-save" onclick="saveScore()">Salvar 💾</button></div>`;
+  renderRankList();toast('🎉 Jogo concluído! Salve sua pontuação.',3000);
+}
+function renderRankList(){
+  const list=getR().sort((a,b)=>b.score-a.score).slice(0,10);
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('rank-list').innerHTML=list.length===0
+    ?'<div style="text-align:center;color:var(--text-muted);padding:1rem;font-size:0.83rem">Nenhuma pontuação ainda!</div>'
+    :list.map((e,i)=>`<div class="rank-item ${i<3?'r'+(i+1):''}">
+      <span class="rank-pos">${medals[i]||'#'+(i+1)}</span>
+      <span class="rank-av">${e.avatar||'🧑‍🔬'}</span>
+      <span class="rank-name">${e.name}</span>
+      ${e.isNew?'<span class="rank-new">NOVO</span>':''}
+      <span class="rank-score">${e.score}pts</span>
+      </div>`).join('');
+}
+function saveScore(){
+  const name=document.getElementById('player-name').value.trim();
+  if(!name){toast('⚠️ Digite seu nome!');return;}sfx.click();
+  let list=getR().map(e=>({...e,isNew:false}));
+  list.push({name,score:G.score,xp:G.xp,avatar:chosenAvatar,date:new Date().toLocaleDateString('pt-BR'),isNew:true});
+  saveR(list.sort((a,b)=>b.score-a.score).slice(0,20));
+  renderRankList();
+  document.getElementById('rank-save-area').innerHTML='<div style="text-align:center;color:var(--green2);font-weight:800;padding:0.6rem">✅ Pontuação salva!</div>';
+  toast('🏆 Salvo no ranking!');
+}
+
+/* ══════ RESULTADO ══════ */
+function goToResult(){
+  showScreen('screen-result');
+  const scorable=G.queue.filter(q=>q.type!=='crossing');
+  const pct=scorable.length?G.correct/scorable.length:0;
+  const stars=pct>=0.9?3:pct>=0.6?2:pct>=0.3?1:0;
+  let trophy='🌱',hl='Continue tentando!',msg='Não desanime! A genética tem muitos detalhes. Revise pelo glossário e tente de novo.';
+  if(pct>=0.9){trophy='🏆';hl='Você arrasou!';msg='Incrível! Você dominou o conteúdo. Mendel ficaria orgulhoso!';}
+  else if(pct>=0.7){trophy='🧬';hl='Muito bem!';msg='Ótimo resultado! Revise as questões que errou e tente de novo.';}
+  else if(pct>=0.4){trophy='🌿';hl='Bom começo!';msg='Você pegou os conceitos básicos! Clique em "Revisar Questões" para ver onde errou.';}
+  document.getElementById('r-trophy').textContent=trophy;
+  document.getElementById('r-hl').textContent=hl;
+  document.getElementById('r-pts').textContent=G.score;
+  document.getElementById('r-msg').textContent=msg;
+  document.getElementById('rs-c').textContent=G.correct;
+  document.getElementById('rs-w').textContent=G.wrong;
+  document.getElementById('rs-x').textContent=G.xp;
+  document.getElementById('r-stars').innerHTML=Array.from({length:3},(_,i)=>
+    `<span class="star" style="animation-delay:${i*0.13}s;opacity:${i<stars?1:0.2}">${i<stars?'⭐':'☆'}</span>`).join('');
+  // Botão retry
+  const errBtn=document.getElementById('btn-retry-err');
+  errBtn.style.display=G.errorQueue.length>0?'block':'none';
+  // QR Code
+  drawQR();
+  if(stars>=2){sfx.win();launchConfetti(stars);}else sfx.err();
+}
+
+/* ══════ RETRY ERRORS ══════ */
+function retryErrors(){
+  sfx.click();stopConfetti();
+  if(!G.errorQueue.length){toast('Nenhum erro para refazer!');return;}
+  const errQ=[...G.errorQueue];
+  resetG();
+  _lastTema=''; // garante que a tela de fase sempre aparece
+  G.queue=fisherYates(errQ,createRNG(makeSeed()));
+  document.getElementById('hud').style.display='flex';
+  updateHUD();
+  showPhase(G.queue[0].tema,()=>dispatchStep());
+  toast('🔄 Refazendo as '+errQ.length+' questão(ões) que errou!',3000);
+}
+
+/* ══════ REVIEW ══════ */
+function openReview(){
+  _reviewFrom='screen-result';
+  sfx.click();stopConfetti();showScreen('screen-review');
+  const scorable=G.history.filter(h=>h.q.type!=='crossing');
+  document.getElementById('review-sub').textContent=`${scorable.filter(h=>h.ok).length} acertos e ${scorable.filter(h=>!h.ok).length} erros`;
+  document.getElementById('review-list').innerHTML=scorable.map((h,i)=>`
+    <div class="review-item ${h.ok?'ri-ok':'ri-err'}" style="animation-delay:${i*0.05}s">
+      <div class="ri-header">
+        <span class="ri-icon">${h.ok?'✅':'❌'}</span>
+        <div class="ri-qtext">${h.q.text}</div>
+      </div>
+      ${!h.ok&&h.yourAnswer?`<div class="ri-your">Sua resposta: ${h.yourAnswer}</div>`:''}
+      ${!h.ok?`<div class="ri-correct">✅ Correto: ${h.q.options[h.q.correct]}</div>`:''}
+      <div class="ri-explain">${h.ok?h.q.feedback.ok:h.q.feedback.err}</div>
+    </div>`).join('');
+}
+
+/* ══════ QR CODE REAL ══════ */
+function drawQR(){
+  const box=document.getElementById('qr-code-box');
+  const urlEl=document.getElementById('qr-url-text');
+  const url=window.location.href.split('?')[0]; // URL limpa sem parâmetros
+  if(urlEl) urlEl.textContent=url;
+  if(!box) return;
+  box.innerHTML=''; // limpa anterior
+  if(typeof QRCode==='undefined'){
+    // Fallback offline: mostra a URL como texto
+    box.innerHTML=`<div style="padding:0.5rem;font-size:0.7rem;color:var(--text-muted);max-width:120px;word-break:break-all">${url}</div>`;
+    return;
+  }
+  new QRCode(box,{
+    text:url,
+    width:110,height:110,
+    colorDark:'#1a3320',
+    colorLight:'#ffffff',
+    correctLevel:QRCode.CorrectLevel.M
+  });
+}
+
+/* ══════ SHARE ══════ */
+function restartGame(){sfx.click();stopConfetti();_lastTema='';showScreen('screen-intro');document.getElementById('hud').style.display='none';updateCounts();}
+function shareResult(){
+  sfx.click();
+  const scorable=G.queue.filter(q=>q.type!=='crossing');
+  const pct=Math.round(scorable.length?G.correct/scorable.length*100:0);
+  const s=pct>=90?'⭐⭐⭐':pct>=60?'⭐⭐':pct>=30?'⭐':'🌱';
+  const streak=G.maxStreak>=3?`\n🔥 Maior sequência: ${G.maxStreak} seguidas`:'';
+  const txt=`🧬 Laboratório de Mendel\n${s} ${pct}% de acertos\n📊 ${G.score} pontos | 💡 ${G.xp} XP\n✅ ${G.correct} acertos | ❌ ${G.wrong} erros${streak}\n\nAvatar: ${chosenAvatar}\n#Mendel #Genética #Biologia`;
+  navigator.clipboard.writeText(txt).then(()=>toast('📋 Copiado!')).catch(()=>{
+    // Fallback: seleciona e copia via execCommand
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('📋 Copiado!');}catch(e){toast('Copie manualmente o resultado');}
+    document.body.removeChild(ta);
+  });
+}
+
+/* ══════ MODO PROFESSOR ══════ */
+const TEACHER_PWD_KEY='mendel_teacher_pwd';
+const TEACHER_CFG_KEY='mendel_teacher_cfg';
+const DEFAULT_PWD='mendel2025';
+
+function getTeacherPwd(){return localStorage.getItem(TEACHER_PWD_KEY)||DEFAULT_PWD;}
+function getTeacherCfg(){try{return JSON.parse(localStorage.getItem(TEACHER_CFG_KEY)||'{}');}catch{return{};}}
+function saveTeacherCfg(){
+  const cfg={
+    noTimer:document.getElementById('t-no-timer').checked,
+    hideDiff:document.getElementById('t-hide-diff').checked,
+    onlyEasy:document.getElementById('t-only-easy').checked,
+    survey:document.getElementById('t-survey').checked,
+  };
+  localStorage.setItem(TEACHER_CFG_KEY,JSON.stringify(cfg));
+  toast('✅ Configuração salva!');
+}
+function openTeacher(){
+  sfx.click();
+  document.getElementById('teacher-login').style.display='block';
+  document.getElementById('teacher-panel').style.display='none';
+  document.getElementById('teacher-pwd').value='';
+  document.getElementById('pwd-err').style.display='none';
+  showScreen('screen-teacher');
+}
+function checkTeacherPwd(){
+  const val=document.getElementById('teacher-pwd').value;
+  if(val===getTeacherPwd()){
+    sfx.ok();
+    document.getElementById('teacher-login').style.display='none';
+    document.getElementById('teacher-panel').style.display='block';
+    loadTeacherPanel();
+  } else {
+    sfx.err();
+    document.getElementById('pwd-err').style.display='block';
+  }
+}
+function changeTeacherPwd(){
+  const val=document.getElementById('t-new-pwd').value.trim();
+  if(!val){toast('⚠️ Digite uma senha!');return;}
+  localStorage.setItem(TEACHER_PWD_KEY,val);
+  document.getElementById('t-new-pwd').value='';
+  toast('✅ Senha alterada!');sfx.ok();
+}
+function logoutTeacher(){sfx.click();showScreen('screen-intro');}
+function clearRanking(){
+  if(!confirm('Limpar todo o ranking? Essa ação não pode ser desfeita.'))return;
+  localStorage.removeItem('mendel_lab_ranking');
+  loadTeacherPanel();toast('🗑️ Ranking limpo.');
+}
+function loadTeacherPanel(){
+  // Carrega config salva
+  const cfg=getTeacherCfg();
+  document.getElementById('t-no-timer').checked=!!cfg.noTimer;
+  document.getElementById('t-hide-diff').checked=!!cfg.hideDiff;
+  document.getElementById('t-only-easy').checked=!!cfg.onlyEasy;
+  document.getElementById('t-survey').checked=!!cfg.survey;
+  // Ranking
+  const list=getR().sort((a,b)=>b.score-a.score).slice(0,15);
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('teacher-rank-list').innerHTML=list.length===0
+    ?'<div style="color:var(--text-muted);font-size:0.8rem">Nenhuma pontuação registrada ainda.</div>'
+    :list.map((e,i)=>`<div class="t-rank-row">
+      <span>${medals[i]||'#'+(i+1)}</span>
+      <span class="t-rank-av">${e.avatar||'🧑‍🔬'}</span>
+      <span class="t-rank-name">${e.name}</span>
+      <span class="t-rank-score">${e.score}pts</span>
+      <span class="t-rank-date">${e.date||''}</span>
+    </div>`).join('');
+  // Resumo do banco
+  const byTema={intro:0,lei1:0,lei2:0,punnett:0,vocab:0};
+  const byType={quiz:0,punnett:0,crossing:0};
+  const byDif={facil:0,medio:0,dificil:0};
+  QB.forEach(q=>{
+    if(byTema[q.tema]!==undefined)byTema[q.tema]++;
+    if(byType[q.type]!==undefined)byType[q.type]++;
+    if(byDif[q.dif]!==undefined)byDif[q.dif]++;
+  });
+  document.getElementById('teacher-bank-summary').innerHTML=`
+    <div class="bank-row">
+      <span class="bank-chip green">Total: ${QB.length}q</span>
+      <span class="bank-chip">Quiz: ${byType.quiz}</span>
+      <span class="bank-chip gold">Punnett: ${byType.punnett}</span>
+      <span class="bank-chip purple">Crossing: ${byType.crossing}</span>
+    </div>
+    <div class="bank-row" style="margin-top:0.3rem">
+      <span class="bank-chip green">🟢 Fácil: ${byDif.facil}</span>
+      <span class="bank-chip gold">🟡 Médio: ${byDif.medio}</span>
+      <span class="bank-chip purple">🔴 Difícil: ${byDif.dificil}</span>
+    </div>`;
+}
+
+/* ══════ CONFETTI ══════ */
+let cRAF=null;
+function launchConfetti(stars=3){
+  const cv=document.getElementById('confetti-canvas'),ctx=cv.getContext('2d');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const ps=Array.from({length:stars===3?140:75},()=>({
+    x:Math.random()*cv.width,y:-15,vx:(Math.random()-0.5)*5,vy:2+Math.random()*4,
+    r:3+Math.random()*7,rot:Math.random()*360,rv:(Math.random()-0.5)*6,
+    color:`hsl(${[140,50,42,270,195][Math.floor(Math.random()*5)]},${65+Math.random()*20}%,${50+Math.random()*20}%)`,
+    shape:Math.random()>0.5?'r':'c'}));
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;p.vy+=0.06;
+      if(p.y>cv.height+15){p.y=-15;p.x=Math.random()*cv.width;p.vy=2+Math.random()*4;}
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.fillStyle=p.color;
+      if(p.shape==='r')ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.55);
+      else{ctx.beginPath();ctx.arc(0,0,p.r/2,0,Math.PI*2);ctx.fill();}
+      ctx.restore();});
+    cRAF=requestAnimationFrame(draw);}
+  draw();setTimeout(stopConfetti,5500);
+}
+function stopConfetti(){if(cRAF){cancelAnimationFrame(cRAF);cRAF=null;}const c=document.getElementById('confetti-canvas');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height);}
+
+/* ══════ BOLINHAS DECORATIVAS ══════ */
+[{w:180,h:180,t:'8%',l:'-4%',c:'rgba(29,185,84,0.07)'},{w:120,h:120,t:'60%',r:'-3%',c:'rgba(245,166,35,0.08)'},
+ {w:80,h:80,t:'30%',l:'5%',c:'rgba(124,92,191,0.06)'},{w:220,h:220,b:'-5%',r:'10%',c:'rgba(29,185,84,0.05)'}]
+.forEach(d=>{const el=document.createElement('div');el.className='deco-dot';
+  el.style.cssText=`width:${d.w}px;height:${d.h}px;background:${d.c};`+
+    (d.t?`top:${d.t};`:'')+(d.b?`bottom:${d.b};`:'')+(d.l?`left:${d.l};`:'')+(d.r?`right:${d.r};`:'');
+  document.body.appendChild(el);});
+</script>
+</body>
+</html>
